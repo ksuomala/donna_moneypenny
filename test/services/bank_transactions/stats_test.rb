@@ -153,6 +153,22 @@ class BankTransactions::StatsTest < ActiveSupport::TestCase
 
     assert_equal [ [ "Käyttötili", 1200, 200 ], [ "EtuTili", nil, nil ] ], rows.map { [ it.name, it.balance, it.change ] }
     assert_equal 1200, stats.account_total
+    assert_equal 200, stats.account_change_total
+  end
+
+  test "account change total distinguishes missing history from gains and losses that cancel out" do
+    before = Date.new(2026, 9, 30)
+    after = Date.new(2026, 10, 15)
+    savings = @account.bank_connection.bank_accounts.create!(uid: "savings", name: "Savings", currency: "EUR")
+    @account.balances.create!(on: after, booked: 120)
+    savings.balances.create!(on: after, booked: 80)
+    assert_nil stats.account_change_total
+
+    savings.balances.create!(on: before, booked: 100)
+    assert_equal(-20, stats.account_change_total)
+
+    @account.balances.create!(on: before, booked: 100)
+    assert_equal 0, stats.account_change_total
   end
 
   test "a household combines the members' categories by name and leaves out payments between them" do

@@ -1,7 +1,7 @@
 <section class="stats-section">
   <div class="section-heading">
     <h2>Accounts <span class="muted"><%= money(total) %></span></h2>
-    <%= info_note do %>Balance as the bank last reported it on or before the end of the period. Credit cards are listed with the loans.<% end %>
+    <%= info_note do %>Balance as the bank last reported it on or before the end of the period. The change total includes accounts with a known change for the period. Credit cards are listed with the loans.<% end %>
   </div>
 
   <% if rows.empty? %>
@@ -29,7 +29,7 @@
           <tr>
             <th scope="row">Total</th>
             <td class="number"><%= money(total) %></td>
-            <td></td>
+            <td class="number"><%= change_total ? signed_money(change_total) : tag.span("–", class: "muted") %></td>
           </tr>
         </tfoot>
       </table>

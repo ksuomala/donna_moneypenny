@@ -65,45 +65,53 @@
     </div>
   </details>
 
-  <div class="stat-tiles">
-    <div class="stat-tile">
-      <span class="muted">Income</span>
-      <strong><%= money(@stats.income_total) %></strong>
-      <%= period_change(@stats.income_total, @previous_stats.income_total, against: @previous_range, higher_is_better: true) %>
-    </div>
-    <div class="stat-tile">
-      <span class="muted">Expenses</span>
-      <strong><%= money(@stats.expense_total) %></strong>
-      <%= period_change(@stats.expense_total, @previous_stats.expense_total, against: @previous_range, higher_is_better: false) %>
-    </div>
-    <div class="stat-tile">
-      <span class="muted">Net</span>
-      <strong class="<%= class_names("amount-positive": @stats.net.positive?, "amount-negative": @stats.net.negative?) %>"><%= signed_money(@stats.net) %></strong>
-    </div>
-  </div>
-
-  <%= render "budget", report: @budget_report, budget: @budget, form_budget: @budget_form, categories: @budget_categories %>
-
-  <div data-controller="tabs" data-tabs-storage-key-value="stats-chart">
-    <div class="tabs" role="tablist">
-      <button type="button" role="tab" class="tab" data-tabs-target="tab" data-tab="bar" data-action="tabs#select">Bar chart</button>
-      <button type="button" role="tab" class="tab" data-tabs-target="tab" data-tab="pie" data-action="tabs#select">Pie chart</button>
-      <button type="button" role="tab" class="tab" data-tabs-target="tab" data-tab="net-worth" data-action="tabs#select">Net worth</button>
+  <div data-controller="tabs" data-tabs-storage-key-value="stats-section" data-tabs-fallback-storage-key-value="stats-chart">
+    <div class="tabs" role="tablist" aria-label="Stats" data-action="keydown->tabs#navigate">
+      <button type="button" role="tab" class="tab" id="overview-tab" aria-controls="stats-overview" aria-selected="true" data-tabs-target="tab" data-tab="overview" data-action="tabs#select">Overview</button>
+      <button type="button" role="tab" class="tab" id="net-worth-tab" aria-controls="stats-net-worth" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="net-worth" data-action="tabs#select">Net worth</button>
     </div>
 
-    <div role="tabpanel" data-tabs-target="panel" data-tab="bar">
-      <%= render "bars", title: "Income", stats: @stats, side: :income, slices: @stats.incomes, total: @stats.income_total %>
-      <%= render "bars", title: "Expenses", stats: @stats, side: :expense, slices: @stats.expenses, total: @stats.expense_total %>
-    </div>
-
-    <div role="tabpanel" data-tabs-target="panel" data-tab="pie" hidden>
-      <div class="pies">
-        <%= render "pie", title: "Income", slices: @stats.incomes, total: @stats.income_total %>
-        <%= render "pie", title: "Expenses", slices: @stats.expenses, total: @stats.expense_total %>
+    <div role="tabpanel" id="stats-overview" aria-labelledby="overview-tab" data-tabs-target="panel" data-tab="overview">
+      <div class="stat-tiles">
+        <div class="stat-tile">
+          <span class="muted">Income</span>
+          <strong><%= money(@stats.income_total) %></strong>
+          <%= period_change(@stats.income_total, @previous_stats.income_total, against: @previous_range, higher_is_better: true) %>
+        </div>
+        <div class="stat-tile">
+          <span class="muted">Expenses</span>
+          <strong><%= money(@stats.expense_total) %></strong>
+          <%= period_change(@stats.expense_total, @previous_stats.expense_total, against: @previous_range, higher_is_better: false) %>
+        </div>
+        <div class="stat-tile">
+          <span class="muted">Net</span>
+          <strong class="<%= class_names("amount-positive": @stats.net.positive?, "amount-negative": @stats.net.negative?) %>"><%= signed_money(@stats.net) %></strong>
+        </div>
       </div>
+
+      <div data-controller="tabs" data-tabs-storage-key-value="stats-chart">
+        <div class="quick-filters chart-options" role="group" aria-label="Chart view">
+          <button type="button" class="chip" aria-controls="stats-bar-chart" aria-pressed="true" data-tabs-target="tab" data-tab="bar" data-action="tabs#select">Bar chart</button>
+          <button type="button" class="chip" aria-controls="stats-pie-chart" aria-pressed="false" data-tabs-target="tab" data-tab="pie" data-action="tabs#select">Pie chart</button>
+        </div>
+
+        <div id="stats-bar-chart" data-tabs-target="panel" data-tab="bar">
+          <%= render "bars", title: "Income", stats: @stats, side: :income, slices: @stats.incomes, total: @stats.income_total %>
+          <%= render "bars", title: "Expenses", stats: @stats, side: :expense, slices: @stats.expenses, total: @stats.expense_total %>
+        </div>
+
+        <div id="stats-pie-chart" data-tabs-target="panel" data-tab="pie" hidden>
+          <div class="pies">
+            <%= render "pie", title: "Income", slices: @stats.incomes, total: @stats.income_total %>
+            <%= render "pie", title: "Expenses", slices: @stats.expenses, total: @stats.expense_total %>
+          </div>
+        </div>
+      </div>
+
+      <%= render "budget", report: @budget_report, budget: @budget, form_budget: @budget_form, categories: @budget_categories %>
     </div>
 
-    <div role="tabpanel" data-tabs-target="panel" data-tab="net-worth" hidden>
+    <div role="tabpanel" id="stats-net-worth" aria-labelledby="net-worth-tab" data-tabs-target="panel" data-tab="net-worth" hidden>
       <section class="stats-section">
         <div class="net-worth-now">
           <div class="stat-tile">
@@ -136,9 +144,9 @@
           <% end %>
         </div>
       </section>
+
+      <%= render "accounts", rows: @stats.accounts, total: @stats.account_total, change_total: @stats.account_change_total %>
+      <%= render "loans", rows: @stats.loans, total: @stats.loan_total, taken: @stats.loans_taken, paid: @stats.loans_paid %>
     </div>
   </div>
-
-  <%= render "accounts", rows: @stats.accounts, total: @stats.account_total %>
-  <%= render "loans", rows: @stats.loans, total: @stats.loan_total, taken: @stats.loans_taken, paid: @stats.loans_paid %>
 </main>

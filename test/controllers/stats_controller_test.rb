@@ -192,7 +192,14 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".stat-tile", text: /Estimated net worth\s+150,00 €/
     assert_select "form[action='#{balance_refreshes_path}'] button", "Refresh bank balances"
+    assert_select "[role=tablist] [role=tab]", 2
+    assert_select "[role=tab]", "Overview"
     assert_select "[role=tab]", "Net worth"
+    assert_select "#stats-overview .stat-tiles .stat-tile", 3
+    assert_select "#stats-overview [role=group][aria-label='Chart view'] button", 2
+    assert_select "#stats-net-worth .stat-tiles", 0
+    assert_select "#stats-net-worth table.accounts tfoot td:last-child", "–"
+    assert_select "#stats-net-worth table.loans"
     assert_select "[role=tabpanel][data-tab='net-worth'] svg.net-worth-chart"
     assert_select "[role=tabpanel][data-tab='net-worth'] .net-worth-change", 4
   end
@@ -260,7 +267,8 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "table.accounts tbody tr", 1
     assert_select "table.accounts td", "1 234,56 €"
-    assert_select "table.accounts td", "+234,56 €"
+    assert_select "table.accounts tbody td", "+234,56 €"
+    assert_select "#stats-net-worth table.accounts tfoot td:last-child", "+234,56 €"
     assert_select "table.loans tbody th", text: /Credit Card Nordea · limit 5 000,00 €/
     assert_select "table.loans td", "2 345,67 €"
   end

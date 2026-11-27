@@ -82,6 +82,7 @@ module BankTransactions
     end
 
     def account_total = accounts.filter_map(&:balance).sum(BigDecimal(0))
+    def account_change_total = accounts.filter_map(&:change).reduce(:+)
 
     # The transactions behind a slice of the incomes (side :income) or the expenses (:expense),
     # largest first on that side; refunds and an investment's other side come last.

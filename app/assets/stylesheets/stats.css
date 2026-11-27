@@ -152,13 +152,15 @@
   background: var(--track);
 }
 
-.chip-active {
+.chip-active,
+.chip[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;
 }
 
-.chip-active:hover {
+.chip-active:hover,
+.chip[aria-pressed="true"]:hover {
   background: var(--accent-hover);
 }
 
@@ -276,6 +278,16 @@
   display: flex;
   gap: 0.25rem;
   border-bottom: 1px solid var(--hairline);
+}
+
+.tabs ~ [role="tabpanel"] {
+  padding-top: 1rem;
+}
+
+.chart-options :where(button) {
+  background-color: var(--surface);
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .tab {

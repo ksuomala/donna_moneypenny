@@ -2,6 +2,8 @@ class TransactionCategory < ApplicationRecord
   include OwnedByUser
 
   belongs_to :parent, class_name: "TransactionCategory", optional: true
+  # The loan taken for this investment: its payments count against the investment on the stats page.
+  belongs_to :financing_loan, class_name: "Loan", optional: true
   has_many :children, class_name: "TransactionCategory", foreign_key: :parent_id, dependent: :restrict_with_error
   has_many :bank_transactions, dependent: :nullify
   has_many :categorization_rules, dependent: :restrict_with_error
@@ -55,6 +57,7 @@ class TransactionCategory < ApplicationRecord
   validates :kind, absence: true, if: :exclude_from_stats?
   validate :at_most_two_levels
   validate :same_kind_as_parent
+  validate :only_investments_are_financed
 
   private
 
@@ -72,5 +75,12 @@ class TransactionCategory < ApplicationRecord
 
     errors.add(:kind, "must match the parent's kind") if kind != parent.kind
     errors.add(:exclude_from_stats, "must match the parent's") if exclude_from_stats != parent.exclude_from_stats
+  end
+
+  def only_investments_are_financed
+    return unless financing_loan
+
+    errors.add(:financing_loan, "can only be set on an investment") unless investment?
+    errors.add(:financing_loan, "must be the same user's") if financing_loan.user_id != user_id
   end
 end

@@ -192,10 +192,12 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".stat-tile", text: /Estimated net worth\s+150,00 €/
     assert_select "form[action='#{balance_refreshes_path}'] button", "Refresh bank balances"
-    assert_select "[role=tablist] [role=tab]", 2
+    assert_select "[role=tablist] [role=tab]", 4
     assert_select "[role=tab]", "Overview"
+    assert_select "[role=tab]", "Investments"
+    assert_select "[role=tab]", "Subscriptions"
     assert_select "[role=tab]", "Net worth"
-    assert_select "#stats-overview .stat-tiles .stat-tile", 3
+    assert_select "#stats-overview .stat-tiles .stat-tile", 5
     assert_select "#stats-overview [role=group][aria-label='Chart view'] button", 2
     assert_select "#stats-net-worth .stat-tiles", 0
     assert_select "#stats-net-worth table.accounts tfoot td:last-child", "–"
@@ -230,6 +232,81 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select ".stat-tile .trend-worse", "▲ 100 % vs #{@today.prev_month.strftime("%b")}"
     assert_select ".stat-tile strong.amount-negative", "−20,00 €"
+  end
+
+  test "cashflow and debt change count what moved on the loans" do
+    loans = @user.transaction_categories.create!(name: "Loans", exclude_from_stats: true)
+    loan = @user.loans.create!(name: "Car loan", creditor: "Nordea Rahoitus")
+    txn(-100, @today)
+    [ [ "paid", -250 ], [ "taken", 900 ] ].each do |ref, amount|
+      @account.bank_transactions.create!(entry_reference: ref, occurred_on: @today, amount:, currency: "EUR", loan:, transaction_category: loans)
+    end
+
+    get stats_path
+
+    assert_select ".stat-tile", text: /Cashflow\s+−350,00 €\s+net − 250,00 € paid on loans/
+    assert_select ".stat-tile", text: /Debt change\s+\+650,00 €\s+taken 900,00 € − paid 250,00 €/
+    assert_select ".stat-tile strong.amount-negative", "+650,00 €"
+  end
+
+  test "debt payoff lists the loans being paid off, each expanding into its chart and payments" do
+    get stats_path
+    assert_select ".debt-payoff", 0
+
+    month = @today.beginning_of_month
+    loan = @user.loans.create!(name: "Loan from a friend", creditor: "Friend", balance_from_transactions: true, paying_off: true)
+    loan.balances.create!(on: month.months_ago(4), balance: 900)
+    @account.bank_transactions.create!(entry_reference: "p", occurred_on: month.months_ago(1), amount: -300, currency: "EUR", loan:)
+    @user.loans.create!(name: "Mortgage", creditor: "Nordea").balances.create!(on: month.months_ago(4), balance: 250_000)
+
+    get stats_path
+
+    assert_select "#stats-overview .debt-payoff h2", /Debt payoff\s+600,00 €/
+    assert_select ".debt-payoff .loans-summary", /Shrinking by\s+100,00 €\s+a month · debt-free in\s+#{month.months_since(5).strftime("%B %Y")}/
+    assert_select ".debt-payoff details.bar-details", 1
+    assert_select ".debt-payoff summary .bar-label", "Loan from a friend · until #{month.months_since(5).strftime("%b %Y")}"
+    assert_select ".debt-payoff > .chart-scroll svg.net-worth-chart[aria-label='Debt being paid off over time']"
+    assert_select ".debt-payoff .debt-details svg.net-worth-chart"
+    assert_select ".debt-payoff .debt-details table.transactions tbody tr", 1
+  end
+
+  test "the investments tab shows each investment after the payments on the loan taken for it" do
+    investment = @user.transaction_categories.create!(name: "Investment", kind: :investment)
+    flat = @user.transaction_categories.create!(name: "Apartment A", kind: :investment, parent: investment)
+    loans = @user.transaction_categories.create!(name: "Loans", exclude_from_stats: true)
+    loan = @user.loans.create!(name: "Investment loan", creditor: "Nordea")
+    loan.finance!([ flat ])
+    [ [ 700, flat, nil ], [ -280, flat, nil ], [ -500, loans, loan ] ].each_with_index do |(amount, category, linked), i|
+      @account.bank_transactions.create!(entry_reference: "i#{i}", occurred_on: @today, amount:, currency: "EUR", transaction_category: category, loan: linked)
+    end
+
+    get stats_path
+
+    assert_select "#stats-investments h2", /Investments\s+−80,00 €/
+    assert_select "#stats-investments table.investments tbody tr", 1
+    assert_select "#stats-investments table.investments tbody th", /Apartment A\s+Investment loan/
+    assert_select "#stats-investments table.investments tbody td", "+420,00 €"
+    assert_select "#stats-investments table.investments tbody td.amount-negative", "−80,00 €"
+  end
+
+  test "the subscriptions tab shows what each one costs, when it was last paid and which are missing" do
+    get stats_path
+    assert_select "#stats-subscriptions p", "No subscriptions."
+
+    @user.subscriptions.create!(name: "Streaming", counterparty: "Streaming Co", amount: 12.99)
+    @user.subscriptions.create!(name: "Power", counterparty: "Power Oy", amount: 70)
+    @user.subscriptions.create!(name: "Gym", counterparty: "Gym", amount: 39, active: false)
+    [ [ "Streaming Co", @today - 3, -13.99 ], [ "Power Oy", @today.months_ago(3), -64.5 ] ].each_with_index do |(counterparty, on, amount), i|
+      @account.bank_transactions.create!(entry_reference: "s#{i}", occurred_on: on, amount:, currency: "EUR", counterparty_name: counterparty)
+    end
+
+    get stats_path
+
+    assert_select "#stats-subscriptions h2", /Subscriptions\s+82,99 € a month/
+    assert_select "#stats-subscriptions .loans-summary", "1 payment missing"
+    assert_select "#stats-subscriptions table.subscriptions tbody tr", 2
+    assert_select "#stats-subscriptions table.subscriptions td", "13,99 €"
+    assert_select "#stats-subscriptions table.subscriptions td .amount-negative", /missing since/
   end
 
   test "loans are listed below income and expenses" do

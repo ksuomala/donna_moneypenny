@@ -1,0 +1,45 @@
+<% missing = statuses.count(&:missing?) %>
+<section class="stats-section">
+  <div class="section-heading">
+    <h2>Subscriptions <span class="muted"><%= money(statuses.sum(BigDecimal(0)) { |status| status.subscription.amount }) %> a month</span></h2>
+    <%= info_note do %>Payments charged every month, as of today, whatever the period. The next one is expected a month after the last; a week late it counts as missing.<% end %>
+  </div>
+
+  <% if statuses.empty? %>
+    <p class="muted">No subscriptions.</p>
+  <% else %>
+    <% if missing.positive? %>
+      <p class="loans-summary amount-negative"><%= pluralize(missing, "payment") %> missing</p>
+    <% end %>
+    <div class="ledger-scroll">
+      <table class="ledger subscriptions">
+        <thead>
+          <tr>
+            <th scope="col">Subscription</th>
+            <th scope="col" class="number">Usually</th>
+            <th scope="col" class="number">Last paid</th>
+            <th scope="col">On</th>
+            <th scope="col">Next</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% statuses.each do |status| %>
+            <tr>
+              <th scope="row"><%= status.subscription.name %></th>
+              <td class="number"><%= money(status.subscription.amount) %></td>
+              <td class="number"><%= status.last_payment ? money(-status.last_payment.amount) : tag.span("–", class: "muted") %></td>
+              <td><%= status.last_payment ? l(status.last_payment.occurred_on, format: "%-d %b %Y") : tag.span("not seen yet", class: "muted") %></td>
+              <td>
+                <% if status.missing? %>
+                  <span class="amount-negative">missing since <%= l(status.expected_on, format: "%-d %b %Y") %></span>
+                <% elsif status.expected_on %>
+                  <span class="muted">around <%= l(status.expected_on, format: "%-d %b") %></span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</section>

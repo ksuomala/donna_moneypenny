@@ -119,6 +119,49 @@ class BankTransactions::StatsTest < ActiveSupport::TestCase
     assert_equal 800, stats.loans_paid
   end
 
+  test "cashflow is the net after loan payments, and borrowed money isn't income" do
+    loans = TransactionCategory.create!(name: "Loans", exclude_from_stats: true)
+    friend = Loan.create!(name: "Loan from a friend", creditor: "Friend", balance_from_transactions: true)
+    txn(3_000, @salary)
+    txn(-1_000, @groceries)
+    txn(500, loans).update!(loan: friend)
+    txn(-2_400, loans).update!(loan: friend)
+
+    assert_equal 2_000, stats.net
+    assert_equal(-400, stats.cashflow)
+    assert_equal(-1_900, stats.debt_change)
+  end
+
+  test "investments show what they received and cost, and what's left after their share of the loan taken for them" do
+    loans = TransactionCategory.create!(name: "Loans", exclude_from_stats: true)
+    TransactionCategory.create!(name: "Apartment C", kind: :investment, parent: @flat.parent)
+    loan = Loan.create!(name: "Investment loan", creditor: "Nordea")
+    loan.finance!([ @flat, @other_flat ])
+    txn(1_000, @flat)
+    txn(-280, @flat)
+    txn(-50, @other_flat)
+    txn(-800, loans).update!(loan:)
+    txn(50_000, loans).update!(loan:)
+    txn(-800, loans, date: Date.new(2026, 9, 12)).update!(loan:)
+
+    first, second = stats.investments
+
+    assert_equal [ "Apartment A", "Apartment B" ], stats.investments.map(&:name)
+    assert_equal [ 1_000, 280, 720, "Investment loan", 400, 320 ], [ first.received, first.costs, first.net, first.loan, first.loan_paid, first.after_loan ]
+    assert_equal [ 0, 50, -50, 400, -450 ], [ second.received, second.costs, second.net, second.loan_paid, second.after_loan ]
+    total = stats.investment_total
+    assert_equal [ 1_000, 330, 800, -130 ], [ total.received, total.costs, total.loan_paid, total.after_loan ]
+  end
+
+  test "an investment with nothing but payments on its loan is still listed" do
+    loans = TransactionCategory.create!(name: "Loans", exclude_from_stats: true)
+    loan = Loan.create!(name: "Investment loan", creditor: "Nordea")
+    loan.finance!([ @flat ])
+    txn(-800, loans).update!(loan:)
+
+    assert_equal [ [ "Apartment A", -800 ] ], stats.investments.map { |row| [ row.name, row.after_loan ] }
+  end
+
   test "a credit card is listed with the loans: what's owed, its change once snapshots cover the range, no taken or paid" do
     card = CreditCard.create!(bank_connection: @account.bank_connection, uid: "card", name: "Credit Card", currency: "EUR",
                               raw: { "credit_limit" => { "amount" => "5000", "currency" => "XXX" } })

@@ -1,0 +1,66 @@
+<section class="stats-section debt-payoff">
+  <div class="section-heading">
+    <h2>Debt payoff <span class="muted"><%= money(payoff.total) %></span></h2>
+    <%= info_note do %>As of today, whatever the period: the loans marked as being paid off and the credit cards. The pace is the average of the last three full months, for a loan the payments made minus the money taken, for a card the fall in what's owed. Interest isn't counted, so a bank loan takes longer than shown.<% end %>
+  </div>
+  <p class="loans-summary">
+    <% if payoff.pace.positive? %>
+      Shrinking by <strong><%= money(payoff.pace) %></strong> a month<% if payoff.paid_off_on %> · debt-free in <strong><%= l(payoff.paid_off_on, format: "%B %Y") %></strong><% end %>
+    <% else %>
+      Not shrinking over the last three months.
+    <% end %>
+  </p>
+  <% if payoff.points.many? %>
+    <div class="chart-scroll"><%= net_worth_chart(payoff.points, label: "Debt being paid off over time") %></div>
+  <% end %>
+
+  <% max = payoff.debts.filter_map(&:balance).max %>
+  <ul class="bars bars-expense">
+    <% payoff.debts.each do |debt| %>
+      <li>
+        <details class="bar-details">
+          <summary class="bar-row" title="<%= debt.name %>: <%= debt.balance ? money(debt.balance) : "unknown" %>">
+            <span class="bar-label"><%= debt.name %><% if (outlook = debt_outlook(debt)) %><span class="muted"> · <%= outlook %></span><% end %></span>
+            <span class="bar-track"><span class="bar" style="width: <%= debt.balance && max&.positive? ? (debt.balance * 100 / max).round(1) : 0 %>%"></span></span>
+            <span class="bar-value"><%= debt.balance ? money(debt.balance) : tag.span("unknown", class: "muted") %></span>
+          </summary>
+          <div class="debt-details">
+            <p class="muted">
+              <%= debt.creditor %>
+              <% if debt.pace %> · <%= debt.pace.negative? ? "grew" : "shrank" %> by <%= money(debt.pace.abs) %> a month over the last three months<% end %>
+            </p>
+            <% if debt.owed_points.many? %>
+              <div class="chart-scroll"><%= net_worth_chart(debt.owed_points, label: "#{debt.name} over time") %></div>
+            <% end %>
+            <% if debt.payments.any? %>
+              <div class="ledger-scroll">
+                <table class="ledger transactions">
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">Counterparty</th>
+                      <th scope="col">Description</th>
+                      <th scope="col">Account</th>
+                      <th scope="col" class="number">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% debt.payments.each do |transaction| %>
+                      <tr>
+                        <td><%= l(transaction.occurred_on, format: "%-d %b %Y") %></td>
+                        <td><%= transaction.counterparty_name %></td>
+                        <td class="description"><%= transaction.description %></td>
+                        <td><%= transaction.bank_account.display_name %></td>
+                        <td class="number"><%= money(transaction.amount) %></td>
+                      </tr>
+                    <% end %>
+                  </tbody>
+                </table>
+              </div>
+            <% end %>
+          </div>
+        </details>
+      </li>
+    <% end %>
+  </ul>
+</section>

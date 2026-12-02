@@ -30,6 +30,20 @@ class ReportsJobTest < ActiveJob::TestCase
     assert_nil @one.reload.weekly_report_sent_at
   end
 
+  test "tells about subscriptions whose payment hasn't come, once" do
+    account = @one.bank_connections.create!(session_id: "s", aspsp_name: "Nordea", aspsp_country: "FI", valid_until: 1.month.from_now)
+      .bank_accounts.create!(uid: "acc-1", currency: "EUR")
+    @one.subscriptions.create!(name: "Streaming", counterparty: "Streaming Co", amount: 12.99)
+    account.bank_transactions.create!(entry_reference: "s", occurred_on: 3.months.ago.to_date, amount: -12.99, currency: "EUR", counterparty_name: "Streaming Co")
+
+    TelegramStub.with do |stub|
+      2.times { ReportsJob.perform_now }
+
+      missing = stub.messages.select { |message| message.text.include?("expected payment") }
+      assert_equal [ "111" ], missing.map(&:chat_id)
+    end
+  end
+
   test "does nothing when nobody has a chat" do
     User.update_all(telegram_chat_id: nil)
     TelegramStub.with { |stub| ReportsJob.perform_now; assert_empty stub.messages }

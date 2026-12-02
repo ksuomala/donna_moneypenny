@@ -2,6 +2,8 @@ module StatsHelper
   # The pie palette has nine colors; past that the smallest categories fold into "Other".
   PIE_COLORS = 9
   NET_WORTH_DATE_LABELS = 6
+  # Date labels closer than this (in the chart's 720 units) would overlap.
+  NET_WORTH_LABEL_GAP = 56
 
   PieSlice = Data.define(:name, :amount, :color)
 
@@ -118,7 +120,19 @@ module StatsHelper
     end
   end
 
-  def net_worth_chart(points)
+  # Where a debt is heading, for its row in the payoff list (BankTransactions::DebtPayoff).
+  def debt_outlook(debt)
+    if debt.paid_off?
+      "paid off"
+    elsif debt.paid_off_on
+      "until #{l(debt.paid_off_on, format: "%b %Y")}"
+    elsif debt.pace
+      "not shrinking"
+    end
+  end
+
+  # A line through dated amounts: the net worth, or a debt on its way down.
+  def net_worth_chart(points, label: "Net worth over time")
     values = points.map(&:amount)
     minimum, maximum = values.minmax
     padding = maximum == minimum ? [ maximum.abs * 0.05, 1 ].max : (maximum - minimum) * 0.08
@@ -153,12 +167,14 @@ module StatsHelper
       end
     end
     every = (coordinates.size / NET_WORTH_DATE_LABELS.to_f).ceil
-    labelled = coordinates.reverse.each_slice(every).map(&:first)
+    labelled = coordinates.reverse.each_slice(every).map(&:first).each_with_object([]) do |coordinate, kept|
+      kept << coordinate if kept.empty? || kept.last[1] - coordinate[1] >= NET_WORTH_LABEL_GAP
+    end
     dates = labelled.map do |point, x, _y|
       tag.text(l(point.date, format: "%b %y"), x: x, y: height - 8, class: "net-worth-label", "text-anchor": "middle")
     end
 
-    tag.svg(viewBox: "0 0 #{width} #{height}", class: "net-worth-chart", role: "img", "aria-label": "Net worth over time") do
+    tag.svg(viewBox: "0 0 #{width} #{height}", class: "net-worth-chart", role: "img", "aria-label": label) do
       safe_join(grid + [ line ] + markers + dates)
     end
   end

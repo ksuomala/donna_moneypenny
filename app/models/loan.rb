@@ -3,6 +3,7 @@ class Loan < ApplicationRecord
 
   has_many :balances, class_name: "LoanBalance", dependent: :destroy
   has_many :bank_transactions, dependent: :nullify
+  has_many :financed_categories, class_name: "TransactionCategory", foreign_key: :financing_loan_id, dependent: :nullify
 
   validates :name, presence: true, uniqueness: { scope: :user_id }
   validates :creditor, :currency, presence: true
@@ -23,5 +24,13 @@ class Loan < ApplicationRecord
 
   def balance
     balance_on(Date.current)
+  end
+
+  # Sets the investments this loan was taken for (loans:finance), in place of the earlier ones.
+  def finance!(categories)
+    transaction do
+      financed_categories.where.not(id: categories).update_all(financing_loan_id: nil)
+      categories.each { |category| category.update!(financing_loan: self) }
+    end
   end
 end

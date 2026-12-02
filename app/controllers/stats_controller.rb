@@ -29,6 +29,8 @@ class StatsController < ApplicationController
     @previous_stats = BankTransactions::Stats.new(@previous_range, users: @stats.users)
     @net_worth_history = BankTransactions::NetWorthHistory.new(users: @stats.users).call
     @net_worth = @net_worth_history.current
+    @debt_payoff = BankTransactions::DebtPayoff.new(users: @stats.users).call
+    @subscriptions = Subscription.active.where(user: @stats.users).order(:name).map { |subscription| subscription.status(@today) }
     # The budget in force for the period, for this scope; the form edits it, or starts a new one.
     @budget_owner = @scope == "household" ? Current.user.household : Current.user
     @budget = Budget.applying_to(@budget_owner, @range)

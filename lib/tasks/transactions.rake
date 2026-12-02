@@ -74,11 +74,27 @@ namespace :transactions do
 end
 
 namespace :loans do
-  desc "Print every loan with its balance today (read-only)"
+  desc "Print every loan with its balance today, whether it's being paid off and the investments it was taken for (read-only)"
   task list: :environment do
-    Loan.order(:id).each do |loan|
-      puts [ loan.id, loan.name, loan.creditor, loan.balance&.to_s("F") || "unknown", loan.currency ].join("\t")
+    Loan.order(:id).includes(:financed_categories).each do |loan|
+      puts [ loan.id, loan.name, loan.creditor, loan.balance&.to_s("F") || "unknown", loan.currency,
+             loan.paying_off? ? "paying off" : nil, loan.financed_categories.map(&:name).join(", ") ].join("\t")
     end
+  end
+
+  desc "Mark a loan as one being paid off, for the debt payoff on the stats page (OFF=1 takes the mark off). LOAN=id"
+  task paying_off: :environment do
+    loan = Loan.find(ENV.fetch("LOAN"))
+    loan.update!(paying_off: ENV["OFF"].blank?)
+    puts "#{loan.name}: #{loan.paying_off? ? "being paid off" : "not being paid off"}"
+  end
+
+  desc "Set the investments a loan was taken for: its payments count against them on the stats page, split evenly. LOAN=id CATEGORIES=\"Apartment A,Apartment B\" (empty for none)"
+  task finance: :environment do
+    loan = Loan.find(ENV.fetch("LOAN"))
+    names = ENV.fetch("CATEGORIES").split(",").map(&:squish).reject(&:empty?)
+    loan.finance!(names.map { |name| TransactionCategory.find_by!(user: loan.user, name:) })
+    puts "#{loan.name}: taken for #{loan.financed_categories.reload.map(&:name).to_sentence.presence || "nothing"}"
   end
 
   desc "Print a loan's recorded balances, oldest first (read-only). LOAN=id"

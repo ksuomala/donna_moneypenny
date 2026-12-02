@@ -37,6 +37,14 @@ module BankTransactions
     # during it (nil when we don't know).
     AccountRow = Data.define(:name, :balance, :change)
 
+    # received and costs are the money in and out of an investment in the range, and loan_paid
+    # its share of the payments on the loan taken for it (loan is that loan's name); all
+    # positive amounts.
+    InvestmentRow = Data.define(:name, :received, :costs, :loan, :loan_paid) do
+      def net = received - costs
+      def after_loan = net - loan_paid
+    end
+
     attr_reader :range, :users
 
     def initialize(range, user: nil, users: nil)
@@ -70,6 +78,39 @@ module BankTransactions
     def loan_total = loans.filter_map(&:balance).sum(BigDecimal(0))
     def loans_taken = loans.sum(BigDecimal(0), &:taken)
     def loans_paid = loans.sum(BigDecimal(0), &:paid)
+
+    # What is left of the net after the loan payments. Money borrowed is not income, so it
+    # doesn't count: this is what the period would have looked like without new loans.
+    def cashflow = net - loans_paid
+
+    # How much the loans grew (positive) or shrank by the money that moved: taken minus paid.
+    def debt_change = loans_taken - loans_paid
+
+    # Each investment with money moving in the range, or with payments on the loan taken for it
+    # (TransactionCategory#financing_loan). A loan taken for several investments has its
+    # payments split evenly between them. Members' investments with the same name are one row.
+    def investments
+      @investments ||= begin
+        categories = TransactionCategory.in_stats.investment.where(user: users).includes(:financing_loan)
+        moved = scope.where(transaction_category_id: categories.map(&:id))
+        received = moved.where(amount: 0.01..).group(:transaction_category_id).sum(:amount)
+        costs = moved.where(amount: ...0).group(:transaction_category_id).sum(:amount)
+
+        rows = categories.group_by(&:name).map do |name, same_name|
+          InvestmentRow.new(name:,
+                            received: same_name.sum(BigDecimal(0)) { |category| received.fetch(category.id, 0) },
+                            costs: -same_name.sum(BigDecimal(0)) { |category| costs.fetch(category.id, 0) },
+                            loan: same_name.filter_map(&:financing_loan).map(&:name).uniq.to_sentence.presence,
+                            loan_paid: same_name.sum(BigDecimal(0)) { |category| financing_loan_paid(category) })
+        end
+        rows.reject { |row| row.received.zero? && row.costs.zero? && row.loan_paid.zero? }.sort_by(&:name)
+      end
+    end
+
+    def investment_total
+      InvestmentRow.new(name: "Total", loan: nil, received: investments.sum(BigDecimal(0), &:received),
+                        costs: investments.sum(BigDecimal(0), &:costs), loan_paid: investments.sum(BigDecimal(0), &:loan_paid))
+    end
 
     # Current and savings accounts with the balance the bank last reported on or before the
     # end of the range.
@@ -205,6 +246,13 @@ module BankTransactions
 
         LoanRow.new(name: loan.name, creditor: loan.creditor, balance:, change: (balance - before if balance && before), taken:, paid:)
       end
+    end
+
+    def financing_loan_paid(category)
+      loan = category.financing_loan
+      return BigDecimal(0) unless loan
+
+      -loan.bank_transactions.booked.where(occurred_on: range, amount: ...0).sum(:amount) / loan.financed_categories.size
     end
 
     # A credit card is listed with what's owed on it and how that changed over the range. Its

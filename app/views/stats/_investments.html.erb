@@ -1,0 +1,47 @@
+<section class="stats-section">
+  <div class="section-heading">
+    <h2>Investments <span class="muted"><%= signed_money(total.after_loan) %></span></h2>
+    <%= info_note do %>What each investment received and cost in the period, and what is left after the payments on the loan taken for it. A loan taken for several investments is split evenly between them. Loan payments include paying the loan itself down, not only its interest.<% end %>
+  </div>
+
+  <% if rows.empty? %>
+    <p class="muted">Nothing in this period.</p>
+  <% else %>
+    <div class="ledger-scroll">
+      <table class="ledger investments">
+        <thead>
+          <tr>
+            <th scope="col">Investment</th>
+            <th scope="col" class="number">Received</th>
+            <th scope="col" class="number">Costs</th>
+            <th scope="col" class="number">Net</th>
+            <th scope="col" class="number">Loan payments</th>
+            <th scope="col" class="number">After loan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.each do |row| %>
+            <tr>
+              <th scope="row"><%= row.name %> <span class="muted"><%= row.loan %></span></th>
+              <td class="number"><%= row.received.zero? ? tag.span("–", class: "muted") : money(row.received) %></td>
+              <td class="number"><%= row.costs.zero? ? tag.span("–", class: "muted") : money(row.costs) %></td>
+              <td class="number"><%= signed_money(row.net) %></td>
+              <td class="number"><%= row.loan_paid.zero? ? tag.span("–", class: "muted") : money(row.loan_paid) %></td>
+              <td class="number <%= class_names("amount-positive": row.after_loan.positive?, "amount-negative": row.after_loan.negative?) %>"><%= signed_money(row.after_loan) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td class="number"><%= money(total.received) %></td>
+            <td class="number"><%= money(total.costs) %></td>
+            <td class="number"><%= signed_money(total.net) %></td>
+            <td class="number"><%= money(total.loan_paid) %></td>
+            <td class="number"><%= signed_money(total.after_loan) %></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  <% end %>
+</section>

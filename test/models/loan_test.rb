@@ -52,4 +52,23 @@ class LoanTest < ActiveSupport::TestCase
 
     assert_nil linked.reload.loan_id
   end
+
+  test "the investments a loan was taken for are set as a whole, and only investments of the same user qualify" do
+    investment = TransactionCategory.create!(name: "Investment", kind: :investment)
+    flat, other_flat = [ "Apartment A", "Apartment B" ].map { |name| TransactionCategory.create!(name:, kind: :investment, parent: investment) }
+    loan = Loan.create!(name: "Investment loan", creditor: "Nordea")
+
+    loan.finance!([ flat, other_flat ])
+    assert_equal [ flat, other_flat ], loan.financed_categories.order(:name)
+
+    loan.finance!([ other_flat ])
+    assert_equal [ other_flat ], loan.financed_categories.reload
+    assert_nil flat.reload.financing_loan
+
+    groceries = TransactionCategory.create!(name: "Groceries", kind: :expense)
+    assert_raises(ActiveRecord::RecordInvalid) { loan.finance!([ groceries ]) }
+    theirs = TransactionCategory.create!(name: "Apartment C", kind: :investment, user: User.where.not(id: User.owner.id).first)
+    assert_raises(ActiveRecord::RecordInvalid) { loan.finance!([ theirs ]) }
+    assert_equal [ other_flat ], loan.financed_categories.reload, "a failed change leaves the earlier ones"
+  end
 end

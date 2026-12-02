@@ -195,6 +195,10 @@
   margin-bottom: 1.5rem;
 }
 
+.stat-tiles + .stat-tiles {
+  margin-top: -0.75rem;
+}
+
 .stat-tile {
   display: flex;
   flex-direction: column;
@@ -677,6 +681,19 @@
 
 .bar-details .ledger-scroll {
   margin: 0.25rem 0 1rem;
+}
+
+.debt-payoff .bar-row {
+  grid-template-columns: minmax(10rem, 18rem) 1fr auto;
+}
+
+.debt-details {
+  margin: 0.25rem 0 1rem 1em;
+  font-size: 0.9rem;
+}
+
+.debt-details p {
+  margin: 0 0 0.5rem;
 }
 
 .ledger.transactions {

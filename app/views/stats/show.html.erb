@@ -68,6 +68,8 @@
   <div data-controller="tabs" data-tabs-storage-key-value="stats-section" data-tabs-fallback-storage-key-value="stats-chart">
     <div class="tabs" role="tablist" aria-label="Stats" data-action="keydown->tabs#navigate">
       <button type="button" role="tab" class="tab" id="overview-tab" aria-controls="stats-overview" aria-selected="true" data-tabs-target="tab" data-tab="overview" data-action="tabs#select">Overview</button>
+      <button type="button" role="tab" class="tab" id="investments-tab" aria-controls="stats-investments" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="investments" data-action="tabs#select">Investments</button>
+      <button type="button" role="tab" class="tab" id="subscriptions-tab" aria-controls="stats-subscriptions" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="subscriptions" data-action="tabs#select">Subscriptions</button>
       <button type="button" role="tab" class="tab" id="net-worth-tab" aria-controls="stats-net-worth" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="net-worth" data-action="tabs#select">Net worth</button>
     </div>
 
@@ -86,6 +88,18 @@
         <div class="stat-tile">
           <span class="muted">Net</span>
           <strong class="<%= class_names("amount-positive": @stats.net.positive?, "amount-negative": @stats.net.negative?) %>"><%= signed_money(@stats.net) %></strong>
+        </div>
+      </div>
+      <div class="stat-tiles">
+        <div class="stat-tile">
+          <span class="muted">Cashflow</span>
+          <strong class="<%= class_names("amount-positive": @stats.cashflow.positive?, "amount-negative": @stats.cashflow.negative?) %>"><%= signed_money(@stats.cashflow) %></strong>
+          <span class="muted trend">net − <%= money(@stats.loans_paid) %> paid on loans</span>
+        </div>
+        <div class="stat-tile">
+          <span class="muted">Debt change</span>
+          <strong class="<%= class_names("amount-positive": @stats.debt_change.negative?, "amount-negative": @stats.debt_change.positive?) %>"><%= signed_money(@stats.debt_change) %></strong>
+          <span class="muted trend">taken <%= money(@stats.loans_taken) %> − paid <%= money(@stats.loans_paid) %></span>
         </div>
       </div>
 
@@ -109,6 +123,15 @@
       </div>
 
       <%= render "budget", report: @budget_report, budget: @budget, form_budget: @budget_form, categories: @budget_categories %>
+      <%= render "debt_payoff", payoff: @debt_payoff if @debt_payoff.debts.any? %>
+    </div>
+
+    <div role="tabpanel" id="stats-investments" aria-labelledby="investments-tab" data-tabs-target="panel" data-tab="investments" hidden>
+      <%= render "investments", rows: @stats.investments, total: @stats.investment_total %>
+    </div>
+
+    <div role="tabpanel" id="stats-subscriptions" aria-labelledby="subscriptions-tab" data-tabs-target="panel" data-tab="subscriptions" hidden>
+      <%= render "subscriptions", statuses: @subscriptions %>
     </div>
 
     <div role="tabpanel" id="stats-net-worth" aria-labelledby="net-worth-tab" data-tabs-target="panel" data-tab="net-worth" hidden>

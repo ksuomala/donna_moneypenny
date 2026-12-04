@@ -29,8 +29,10 @@ module BankTransactions
     # (nil when we don't know the balance at either end, see Loan#balance_current_on?). taken
     # is the money received from the loan in the range and paid the payments made on it, both
     # as positive amounts. limit is a credit card's credit limit; loans have none.
-    LoanRow = Data.define(:name, :creditor, :balance, :change, :taken, :paid, :limit) do
-      def initialize(limit: nil, **attributes) = super
+    # interest_rate is a loan's yearly rate in percent and interest_estimate what that makes
+    # over the range (Stats#interest_estimate), both nil for a card and while the rate isn't known.
+    LoanRow = Data.define(:name, :creditor, :balance, :change, :taken, :paid, :limit, :interest_rate, :interest_estimate) do
+      def initialize(limit: nil, interest_rate: nil, interest_estimate: nil, **attributes) = super
     end
 
     # balance is the account's balance at the end of the range and change how much it moved
@@ -96,8 +98,22 @@ module BankTransactions
 
     def debt_reduced_unknown = loans.count { |row| row.change.nil? }
 
-    # The part of the loan payments that didn't bring the balance down, where the change is known.
-    def loan_interest = loan_rows.select(&:change).sum(BigDecimal(0)) { |row| row.paid - row.taken + row.change }
+    # The part of the loan payments that didn't bring the balance down, over the loans whose
+    # change is known; nil when none is.
+    def loan_interest
+      known = loan_rows.select(&:change)
+      known.sum(BigDecimal(0)) { |row| row.paid - row.taken + row.change } if known.any?
+    end
+
+    def loan_interest_unknown = loan_rows.count { |row| row.change.nil? }
+
+    # The interest by the loans' yearly rates, over the loans that have one; nil when none has.
+    def loan_interest_estimate
+      estimates = loan_rows.filter_map(&:interest_estimate)
+      estimates.sum(BigDecimal(0)) if estimates.any?
+    end
+
+    def loan_interest_estimate_unknown = loan_rows.count { |row| row.interest_estimate.nil? }
 
     # Each investment with money moving in the range, or with payments on the loan taken for it
     # (TransactionCategory#financing_loan). A loan taken for several investments has its
@@ -258,8 +274,18 @@ module BankTransactions
         next if balance&.zero? && taken.zero? && paid.zero?
 
         known = loan.balance_current_on?(range.end) && loan.balance_current_on?(range.begin - 1)
-        LoanRow.new(name: loan.name, creditor: loan.creditor, balance:, change: (balance - before if known), taken:, paid:)
+        LoanRow.new(name: loan.name, creditor: loan.creditor, balance:, change: (balance - before if known), taken:, paid:,
+                    interest_rate: loan.interest_rate, interest_estimate: interest_estimate(loan.interest_rate, [ before, balance ].compact))
       end
+    end
+
+    # A yearly rate on the mean of what was owed before the range and at its end (either one
+    # when the other isn't known), for the days of the range up to today.
+    def interest_estimate(rate, balances)
+      return if rate.nil? || balances.empty?
+
+      days = ([ range.end, Time.find_zone(NetWorth::TIME_ZONE).today ].min - range.begin).to_i + 1
+      (balances.sum / balances.size * rate / 100 * [ days, 0 ].max / 365).round(2)
     end
 
     def financing_loan_paid(category)

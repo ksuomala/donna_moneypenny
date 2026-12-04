@@ -179,7 +179,7 @@
       </section>
 
       <%= render "accounts", rows: @stats.accounts, total: @stats.account_total, change_total: @stats.account_change_total %>
-      <%= render "loans", rows: @stats.loans, total: @stats.loan_total, taken: @stats.loans_taken, paid: @stats.loans_paid %>
+      <%= render "loans", stats: @stats, rows: @stats.loans, total: @stats.loan_total, taken: @stats.loans_taken, paid: @stats.loans_paid %>
     </div>
   </div>
 </main>

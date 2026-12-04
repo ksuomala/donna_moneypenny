@@ -265,6 +265,27 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".stat-tile strong.amount-positive", "+200,00 €"
   end
 
+  test "the loans show the interest paid by their rates and by the payments, each on its own" do
+    loans = @user.transaction_categories.create!(name: "Loans", exclude_from_stats: true)
+    loan = @user.loans.create!(name: "Car loan", creditor: "Nordea Rahoitus")
+    month = Date.new(2026, 10, 1)
+    loan.balances.create!(on: month - 1, balance: 10_000)
+    @account.bank_transactions.create!(entry_reference: "paid", occurred_on: month, amount: -250, currency: "EUR", loan:, transaction_category: loans)
+
+    get stats_path(month: "2026-10")
+
+    assert_select "#stats-net-worth .loan-interest .stat-tile", text: /estimated from the rates\s+unknown\s+1 loan without a rate or a balance/
+    assert_select "#stats-net-worth .loan-interest .stat-tile", text: /from the payments and balances\s+unknown\s+1 loan without a current balance/
+
+    loan.update!(interest_rate: 3.65)
+    loan.balances.create!(on: month.end_of_month, balance: 9_800)
+    get stats_path(month: "2026-10")
+
+    assert_select "#stats-net-worth .loan-interest .stat-tile", text: /estimated from the rates\s+30,69 €\s*\z/
+    assert_select "#stats-net-worth .loan-interest .stat-tile", text: /from the payments and balances\s+50,00 €\s*\z/
+    assert_select "table.loans tbody th", text: /Car loan\s+Nordea Rahoitus · 3,65 %/
+  end
+
   test "debt payoff lists the loans being paid off, each expanding into its chart and payments" do
     get stats_path
     assert_select ".debt-payoff", 0

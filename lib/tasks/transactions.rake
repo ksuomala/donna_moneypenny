@@ -74,11 +74,12 @@ namespace :transactions do
 end
 
 namespace :loans do
-  desc "Print every loan with its balance today, whether it's being paid off and the investments it was taken for (read-only)"
+  desc "Print every loan with its balance today, whether it's being paid off, the investments it was taken for and its interest rate (read-only)"
   task list: :environment do
     Loan.order(:id).includes(:financed_categories).each do |loan|
       puts [ loan.id, loan.name, loan.creditor, loan.balance&.to_s("F") || "unknown", loan.currency,
-             loan.paying_off? ? "paying off" : nil, loan.financed_categories.map(&:name).join(", ") ].join("\t")
+             loan.paying_off? ? "paying off" : nil, loan.financed_categories.map(&:name).join(", "),
+             loan.interest_rate ? "#{loan.interest_rate.to_s("F")} %" : nil ].join("\t")
     end
   end
 
@@ -87,6 +88,13 @@ namespace :loans do
     loan = Loan.find(ENV.fetch("LOAN"))
     loan.update!(paying_off: ENV["OFF"].blank?)
     puts "#{loan.name}: #{loan.paying_off? ? "being paid off" : "not being paid off"}"
+  end
+
+  desc "Set a loan's yearly interest rate in percent (empty when it isn't known). LOAN=id RATE=4.25"
+  task interest_rate: :environment do
+    loan = Loan.find(ENV.fetch("LOAN"))
+    loan.update!(interest_rate: ENV.fetch("RATE").presence&.then { |rate| BigDecimal(rate) })
+    puts "#{loan.name}: #{loan.interest_rate ? "#{loan.interest_rate.to_s("F")} % a year" : "interest rate not known"}"
   end
 
   desc "Set the investments a loan was taken for: its payments count against them on the stats page, split evenly. LOAN=id CATEGORIES=\"Apartment A,Apartment B\" (empty for none)"

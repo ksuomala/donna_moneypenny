@@ -7,6 +7,8 @@ class Loan < ApplicationRecord
 
   validates :name, presence: true, uniqueness: { scope: :user_id }
   validates :creditor, :currency, presence: true
+  # Percent a year (loans:interest_rate); nil while we don't know it.
+  validates :interest_rate, numericality: { greater_than_or_equal_to: 0, less_than: 100 }, allow_nil: true
 
   # What we owe on a given day, or nil before the first balance we know of.
   #

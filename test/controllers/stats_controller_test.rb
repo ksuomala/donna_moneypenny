@@ -270,6 +270,7 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#stats-assets p.muted", "No assets."
     assert_select "#stats-assets form[action='#{assets_path}'] select[name='asset[price_source]'] option", 2
     assert_select "#stats-assets form[action='#{asset_records_path}']", 0
+    assert_select "#stats-assets svg", 0
 
     zone = Time.find_zone("Europe/Helsinki")
     bitcoin = @user.assets.create!(name: "Bitcoin", price_source: "coingecko", price_source_params: { "coin" => "bitcoin" })
@@ -309,6 +310,15 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#stats-net-worth .loan-interest .stat-tile", text: /estimated from the rates\s+30,69 €\s*\z/
     assert_select "#stats-net-worth .loan-interest .stat-tile", text: /from the payments and balances\s+50,00 €\s*\z/
     assert_select "table.loans tbody th", text: /Car loan\s+Nordea Rahoitus · 3,65 %/
+  end
+
+  test "the assets tab charts what the assets were worth at each month's end and today" do
+    @user.assets.create!(name: "Car").record!(at: @today.months_ago(3).in_time_zone("Europe/Helsinki"), quantity: 1, price: 12_000)
+
+    get stats_path
+
+    assert_select "#stats-assets svg.net-worth-chart[aria-label='Value of the assets over time'] circle", 4
+    assert_select "#stats-assets svg circle title", text: /#{I18n.l(@today, format: :long)}: 12 000,00 €/
   end
 
   test "debt payoff lists the loans being paid off, each expanding into its chart and payments" do

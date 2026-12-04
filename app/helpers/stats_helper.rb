@@ -165,7 +165,7 @@ module StatsHelper
     "#{debt.pace.negative? ? "grew" : "shrank"} by #{money(debt.pace.abs)} a month #{over}"
   end
 
-  # A line through dated amounts: the net worth, or a debt on its way down.
+  # A line through dated amounts: the net worth, a debt on its way down or what the assets are worth.
   def net_worth_chart(points, label: "Net worth over time")
     values = points.map(&:amount)
     minimum, maximum = values.minmax

@@ -1,7 +1,8 @@
 <% own = holdings.select { |holding| holding.asset.user_id == Current.user.id } %>
+<% total = holdings.filter_map(&:value).sum(BigDecimal(0)) %>
 <section class="stats-section assets">
   <div class="section-heading">
-    <h2>Assets <span class="muted"><%= money(holdings.filter_map(&:value).sum(BigDecimal(0))) %></span></h2>
+    <h2>Assets <span class="muted"><%= money(total) %></span></h2>
     <%= info_note do %>What is held today at the latest price, whatever the period. The chart is the value at the end of each month and today. Market prices are fetched every six hours; the others are the ones logged here. Assets count in the net worth.<% end %>
   </div>
 
@@ -42,6 +43,14 @@
             </tr>
           <% end %>
         </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td colspan="3"></td>
+            <td class="number"><%= money(total) %></td>
+            <td></td>
+          </tr>
+        </tfoot>
       </table>
     </div>
   <% end %>

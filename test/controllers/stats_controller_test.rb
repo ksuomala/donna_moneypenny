@@ -286,6 +286,7 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#stats-assets table.assets tbody tr", 2
     assert_select "#stats-assets table.assets tbody tr", text: /Bitcoin\s+CoinGecko\s+0,5\s+60 000,00 €\s+2 Mar 2026 14:05\s+30 000,00 €\s+Remove/
     assert_select "#stats-assets table.assets tbody tr", text: /Car\s+1\s+no price\s+–\s+unknown/
+    assert_select "#stats-assets table.assets tfoot tr", text: /Total\s+30 000,00 €/
     assert_select "#stats-assets form[action='#{asset_path(bitcoin)}'] button", "Remove"
     assert_select "#stats-assets form[action='#{asset_records_path}'] select[name=asset_id] option", 2
     assert_select "#stats-net-worth .stat-tile strong", "30 000,00 €"

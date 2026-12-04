@@ -23,6 +23,14 @@ class BankAccountTest < ActiveSupport::TestCase
     end
   end
 
+  test "today's balance is the one stored under today's date in Helsinki, also just after midnight" do
+    travel_to Time.utc(2026, 12, 4, 22, 30) do
+      @account.balances.create!(on: Date.new(2026, 12, 5), booked: 250)
+
+      assert_equal 250, @account.balance
+    end
+  end
+
   test "the balance is unknown without a snapshot and before the first one" do
     transaction("a", "2026-10-05", -100)
     assert_nil @account.balance_on(Date.new(2026, 10, 31))

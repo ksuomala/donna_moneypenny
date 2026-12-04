@@ -11,7 +11,7 @@ class CreditCard < BankAccount
     -booked if booked
   end
 
-  def owed = owed_on(Date.current)
+  def owed = owed_on(BankAccount.today)
 
   # The card's limit, from the account details the bank gave when it was connected.
   def credit_limit

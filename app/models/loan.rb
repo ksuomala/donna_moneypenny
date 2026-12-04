@@ -28,7 +28,7 @@ class Loan < ApplicationRecord
   end
 
   def balance
-    balance_on(Date.current)
+    balance_on(BankAccount.today)
   end
 
   # Whether balance_on(date) is what was really owed that day: a recorded balance goes out of

@@ -40,5 +40,8 @@ class BankAccount < ApplicationRecord
     snapshot.booked + bank_transactions.booked.where(occurred_on: (snapshot.on + 1)..date).sum(:amount)
   end
 
-  def balance = balance_on(Date.current)
+  # Today in Helsinki, the day the sync stores balances under, not the server's UTC date.
+  def self.today = Time.find_zone(BankTransactions::Sync::TIME_ZONE).today
+
+  def balance = balance_on(BankAccount.today)
 end

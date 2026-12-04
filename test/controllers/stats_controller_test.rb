@@ -284,6 +284,13 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".debt-payoff > .chart-scroll svg.net-worth-chart[aria-label='Debt being paid off over time']"
     assert_select ".debt-payoff .debt-details svg.net-worth-chart"
     assert_select ".debt-payoff .debt-details table.transactions tbody tr", 1
+    assert_select ".debt-payoff .debt-details p", /Friend\s+· shrank by 100,00 € a month over the last three months/
+
+    loan.update!(balance_from_transactions: false)
+    loan.balances.create!(on: month.months_ago(1), balance: 750)
+    get stats_path
+
+    assert_select ".debt-payoff .debt-details p", /shrank by .* a month between the balances of #{month.months_ago(4).strftime("%-d %b %Y")} and #{month.months_ago(1).strftime("%-d %b %Y")}/
   end
 
   test "the investments tab shows each investment after the payments on the loan taken for it" do

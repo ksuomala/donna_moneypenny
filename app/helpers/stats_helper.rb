@@ -149,6 +149,17 @@ module StatsHelper
     end
   end
 
+  # "shrank by 100,00 € a month between the balances of 19 Sep 2026 and 1 Dec 2026"
+  def debt_pace(debt)
+    over =
+      if debt.pace_between
+        "between the balances of #{l(debt.pace_between.begin, format: "%-d %b %Y")} and #{l(debt.pace_between.end, format: "%-d %b %Y")}"
+      else
+        "over the last three months"
+      end
+    "#{debt.pace.negative? ? "grew" : "shrank"} by #{money(debt.pace.abs)} a month #{over}"
+  end
+
   # A line through dated amounts: the net worth, or a debt on its way down.
   def net_worth_chart(points, label: "Net worth over time")
     values = points.map(&:amount)

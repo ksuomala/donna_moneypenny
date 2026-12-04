@@ -17,7 +17,8 @@ module BankTransactions
       cards = BankAccount.owned_by(@users).where(type: CreditCard.sti_name)
 
       account_balances = asset_accounts.map { |account| account.balance_on(date) }
-      assets = account_balances.compact.sum(BigDecimal(0))
+      asset_values = Asset.where(user: @users).map { |asset| asset.value_on(date) }
+      assets = account_balances.compact.sum(BigDecimal(0)) + asset_values.compact.sum(BigDecimal(0))
       aliases_by_user = HouseholdAlias.where(user: @users).pluck(:user_id, :name).group_by(&:first).transform_values { |rows| rows.map(&:last) }
       loans = Loan.where(user: @users).reject do |loan|
         other_aliases = aliases_by_user.except(loan.user_id).values.flatten
@@ -27,7 +28,7 @@ module BankTransactions
       card_balances = cards.map { |card| card.owed_on(date) }
       liabilities = loan_balances.compact.sum(BigDecimal(0)) + card_balances.compact.sum(BigDecimal(0))
 
-      Result.new(assets:, liabilities:, unknown_balance_count: (account_balances + loan_balances + card_balances).count(&:nil?))
+      Result.new(assets:, liabilities:, unknown_balance_count: (account_balances + asset_values + loan_balances + card_balances).count(&:nil?))
     end
   end
 end

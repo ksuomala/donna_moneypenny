@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
   create_table "api_tokens", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "name", null: false
@@ -20,6 +20,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.datetime "updated_at", null: false
     t.index ["token_digest"], name: "index_api_tokens_on_token_digest", unique: true
     t.index ["user_id", "name"], name: "index_api_tokens_on_user_id_and_name", unique: true
+  end
+
+  create_table "asset_prices", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "asset_id", null: false
+    t.datetime "at", null: false
+    t.decimal "price", precision: 20, scale: 8, null: false
+    t.string "source", default: "manual", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asset_id", "at"], name: "index_asset_prices_on_asset_id_and_at", unique: true
+  end
+
+  create_table "asset_quantities", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "asset_id", null: false
+    t.date "on", null: false
+    t.decimal "quantity", precision: 24, scale: 8, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asset_id", "on"], name: "index_asset_quantities_on_asset_id_and_on", unique: true
+  end
+
+  create_table "assets", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "user_id"
+    t.string "name", null: false
+    t.string "price_source"
+    t.json "price_source_params"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "name"], name: "index_assets_on_user_id_and_name", unique: true
+    t.index ["user_id"], name: "index_assets_on_user_id"
   end
 
   create_table "bank_account_balances", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -355,6 +385,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   end
 
   add_foreign_key "api_tokens", "users"
+  add_foreign_key "asset_prices", "assets"
+  add_foreign_key "asset_quantities", "assets"
+  add_foreign_key "assets", "users"
   add_foreign_key "bank_account_balances", "bank_accounts"
   add_foreign_key "bank_accounts", "bank_connections"
   add_foreign_key "bank_accounts", "users"

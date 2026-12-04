@@ -70,6 +70,7 @@
       <button type="button" role="tab" class="tab" id="overview-tab" aria-controls="stats-overview" aria-selected="true" data-tabs-target="tab" data-tab="overview" data-action="tabs#select">Overview</button>
       <button type="button" role="tab" class="tab" id="investments-tab" aria-controls="stats-investments" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="investments" data-action="tabs#select">Investments</button>
       <button type="button" role="tab" class="tab" id="subscriptions-tab" aria-controls="stats-subscriptions" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="subscriptions" data-action="tabs#select">Subscriptions</button>
+      <button type="button" role="tab" class="tab" id="assets-tab" aria-controls="stats-assets" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="assets" data-action="tabs#select">Assets</button>
       <button type="button" role="tab" class="tab" id="net-worth-tab" aria-controls="stats-net-worth" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="net-worth" data-action="tabs#select">Net worth</button>
     </div>
 
@@ -144,6 +145,10 @@
       <%= render "subscriptions", statuses: @subscriptions %>
     </div>
 
+    <div role="tabpanel" id="stats-assets" aria-labelledby="assets-tab" data-tabs-target="panel" data-tab="assets" hidden>
+      <%= render "assets", holdings: @assets %>
+    </div>
+
     <div role="tabpanel" id="stats-net-worth" aria-labelledby="net-worth-tab" data-tabs-target="panel" data-tab="net-worth" hidden>
       <section class="stats-section">
         <div class="net-worth-now">
@@ -162,7 +167,7 @@
         <div class="section-heading">
           <h2>Net worth over time</h2>
           <%= info_note do %>
-            Accounts <%= money(@net_worth.assets) %> − loans and credit cards <%= money(@net_worth.liabilities) %>.
+            Accounts and assets <%= money(@net_worth.assets) %> − loans and credit cards <%= money(@net_worth.liabilities) %>.
             Estimates use the latest balance record plus booked transactions on later dates where available.
             The changes are from each point to today; missing balances are excluded.
           <% end %>

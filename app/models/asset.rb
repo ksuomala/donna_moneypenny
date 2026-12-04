@@ -62,14 +62,15 @@ class Asset < ApplicationRecord
   end
 
   # What one unit cost on the market at a time, asked from the price source; nil without one.
-  def price_from_market_at(time)
+  # Assets that share a market (FetchAssetPricesJob) ask it only once for the same thing.
+  def price_from_market_at(time, market: self.market)
     market&.price_at(time, **market_params)
   end
 
   # Stores the market price now and, when they aren't there yet, one price a day since the
   # asset was first held, as far back as the source goes. Does nothing without a price source.
-  def fetch_market_prices!(now: Time.current)
-    return unless market_class
+  def fetch_market_prices!(now: Time.current, market: self.market)
+    return unless market
 
     if (held_from = quantities.minimum(:on)&.in_time_zone(TIME_ZONE)&.beginning_of_day) && held_from < now
       from = [ held_from, now - market_class::MAX_HISTORY ].max
@@ -79,7 +80,7 @@ class Asset < ApplicationRecord
       end
     end
 
-    price = price_from_market_at(now)
+    price = price_from_market_at(now, market:)
     store_market_prices([ [ now, price ] ]) if price
   end
 

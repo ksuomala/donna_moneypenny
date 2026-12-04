@@ -23,11 +23,14 @@ module AssetPrices
     end
 
     # The prices between two times as { Time => BigDecimal }: five minutes apart over the last
-    # day, an hour apart over up to 90 days and one a day (00:00 UTC) over more.
+    # day, an hour apart over up to 90 days and one a day (00:00 UTC) over more. Asked once:
+    # the same question again is answered from what came back the first time.
     def prices(from:, to:, coin:)
-      body = get("coins/#{URI.encode_www_form_component(coin)}/market_chart/range", vs_currency: "eur", from: from.to_i, to: to.to_i)
+      (@prices ||= {})[[ coin, from.to_i, to.to_i ]] ||= begin
+        body = get("coins/#{URI.encode_www_form_component(coin)}/market_chart/range", vs_currency: "eur", from: from.to_i, to: to.to_i)
 
-      body.fetch("prices").to_h { |milliseconds, price| [ Time.zone.at(milliseconds / 1000r), BigDecimal(price.to_s) ] }
+        body.fetch("prices").to_h { |milliseconds, price| [ Time.zone.at(milliseconds / 1000r), BigDecimal(price.to_s) ] }
+      end
     rescue KeyError => e
       raise Error, "Unexpected CoinGecko response for #{coin}: #{e.message}"
     end

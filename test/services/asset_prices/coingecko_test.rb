@@ -37,6 +37,15 @@ class AssetPrices::CoingeckoTest < ActiveSupport::TestCase
     assert_nil CannedCoingecko.new({ "prices" => [] }).price_at(eight, coin: "bitcoin")
   end
 
+  test "the same prices are asked for once" do
+    source = CannedCoingecko.new({ "prices" => [ [ Time.utc(2026, 12, 2, 20).to_i * 1000, 54_539.35 ] ] })
+
+    2.times { assert_equal BigDecimal("54539.35"), source.price_at(Time.utc(2026, 12, 2, 20, 30), coin: "bitcoin") }
+    source.price_at(Time.utc(2026, 12, 2, 20, 30), coin: "ethereum")
+
+    assert_equal %w[coins/bitcoin/market_chart/range coins/ethereum/market_chart/range], source.requests.map(&:first)
+  end
+
   test "a response without prices is an error" do
     error = assert_raises(AssetPrices::Error) { CannedCoingecko.new({ "status" => "odd" }).prices(from: 1.day.ago, to: Time.current, coin: "bitcoin") }
     assert_match "Unexpected CoinGecko response for bitcoin", error.message

@@ -1,0 +1,13 @@
+<dialog class="recategorize-dialog" aria-labelledby="recategorize-title" data-recategorize-target="dialog">
+  <%= form_with url: recategorizations_path, class: "recategorize-form" do |form| %>
+    <h2 id="recategorize-title">Recategorize</h2>
+    <p class="muted" data-recategorize-target="summary"></p>
+    <%= form.hidden_field :transaction_id, data: { recategorize_target: "transaction" } %>
+    <%= form.select :category_id, category_options(categories), { prompt: "Choose a category" },
+                    required: true, aria: { label: "Category" }, data: { recategorize_target: "category" } %>
+    <div class="recategorize-actions">
+      <%= form.submit "Move", name: nil, class: "button" %>
+      <button type="button" class="link-button" data-action="recategorize#close">Cancel</button>
+    </div>
+  <% end %>
+</dialog>

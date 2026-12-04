@@ -66,6 +66,17 @@ module StatsHelper
     l(date, format: range.begin.year == range.end.year ? "%-d %b" : "%-d %b %Y")
   end
 
+  # Select options for moving a transaction: sub-categories as "Parent › Name", by name.
+  def category_options(categories)
+    categories.map { |category| [ [ category.parent&.name, category.name ].compact.join(" › "), category.id ] }.sort
+  end
+
+  # "K-Market · -12,00 € · 4 Dec": which transaction the recategorize dialog is about.
+  def recategorize_summary(transaction, range)
+    [ transaction.counterparty_name.presence || transaction.description.presence, money(transaction.amount),
+      transaction_date(transaction.occurred_on, range) ].compact.join(" · ")
+  end
+
   # An explanatory note behind an ⓘ toggle, to sit next to a section heading.
   def info_note(&)
     tag.details(class: "info") do

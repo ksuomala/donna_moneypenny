@@ -28,6 +28,8 @@ Rails.application.routes.draw do
   resources :balance_refreshes, only: :create
   # Budgets are created and edited on the stats page
   resources :budgets, only: %i[create update destroy]
+  # A transaction moved to another category from its row on the stats page
+  resources :recategorizations, only: :create
 
   # The agent API (Hermes): JSON, one bearer token per user (bin/rails api_tokens:create)
   namespace :api do

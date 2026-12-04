@@ -37,6 +37,7 @@ class StatsController < ApplicationController
     @budget_report = BudgetReport.for(@budget, @stats)
     @budget_form = params[:new_budget].present? || @budget.nil? ? Budget.new(starts_on: @range.begin.beginning_of_month) : @budget
     @budget_categories = TransactionCategory.where(user: @stats.users).in_stats.where.missing(:children).distinct.order(:name).pluck(:name)
+    @recategorize_categories = Current.user.transaction_categories.where.missing(:children).includes(:parent)
   end
 
   private

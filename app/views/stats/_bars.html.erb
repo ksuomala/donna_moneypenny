@@ -24,6 +24,7 @@
                     <th scope="col">Description</th>
                     <th scope="col">Account</th>
                     <th scope="col" class="number">Amount</th>
+                    <th scope="col" aria-label="Recategorize"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -34,6 +35,15 @@
                       <td class="description"><%= transaction.description %></td>
                       <td><%= transaction.bank_account.display_name %></td>
                       <td class="number"><%= money(transaction.amount) %></td>
+                      <td>
+                        <%# Categories are each member's own, so only the signed-in user's rows can be moved. %>
+                        <% if transaction.bank_account.user_id == Current.user.id %>
+                          <%= tag.button "Recategorize", type: "button", class: "link-button", data: {
+                                action: "recategorize#open", recategorize_transaction_param: transaction.id,
+                                recategorize_category_param: transaction.transaction_category_id,
+                                recategorize_summary_param: recategorize_summary(transaction, stats.range) } %>
+                        <% end %>
+                      </td>
                     </tr>
                   <% end %>
                 </tbody>

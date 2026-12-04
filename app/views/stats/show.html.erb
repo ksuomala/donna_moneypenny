@@ -109,9 +109,10 @@
           <button type="button" class="chip" aria-controls="stats-pie-chart" aria-pressed="false" data-tabs-target="tab" data-tab="pie" data-action="tabs#select">Pie chart</button>
         </div>
 
-        <div id="stats-bar-chart" data-tabs-target="panel" data-tab="bar">
+        <div id="stats-bar-chart" data-tabs-target="panel" data-tab="bar" data-controller="recategorize">
           <%= render "bars", title: "Income", stats: @stats, side: :income, slices: @stats.incomes, total: @stats.income_total %>
           <%= render "bars", title: "Expenses", stats: @stats, side: :expense, slices: @stats.expenses, total: @stats.expense_total %>
+          <%= render "recategorize_dialog", categories: @recategorize_categories %>
         </div>
 
         <div id="stats-pie-chart" data-tabs-target="panel" data-tab="pie" hidden>

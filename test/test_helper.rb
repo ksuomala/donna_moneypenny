@@ -25,6 +25,9 @@ Telegram::Client.factory = ->(_token) { UnstubbedTelegram.new }
 # Tests never reach CoinGecko: an asset's market price needs a stubbed source (MarketPricesStub).
 AssetPrices::Coingecko.factory = -> { raise "AssetPrices::Coingecko called without a stub in a test" }
 
+# Tests never send a receipt to Claude: reading one needs a stubbed client (ReceiptReaderStub).
+Receipts::Reader.client_factory = -> { raise "Receipts::Reader called without a stub client in a test" }
+
 module ActiveSupport
   class TestCase
     # Run tests in parallel with specified workers

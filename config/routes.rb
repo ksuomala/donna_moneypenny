@@ -43,6 +43,7 @@ Rails.application.routes.draw do
     resources :categories, only: %i[index create]
     resources :accounts, only: %i[index create]
     resources :transactions, only: %i[index create]
+    resources :receipts, only: %i[index show create]
   end
 
   root "bank_connections#index"

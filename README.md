@@ -35,6 +35,11 @@ you stats.
   and `assets:record`. An asset with a price source gets its price from the market (crypto
   from CoinGecko's public API, e.g. `SOURCE=coingecko COIN=bitcoin`), fetched every six hours
   and one a day back to the day it was first held, up to a year. Assets count in the net worth.
+- **Receipts.** What was bought, product by product: a shop receipt sent in as a PDF or a
+  picture (through the agent API, e.g. from Hermes on Telegram, or `receipts:add`) is read into
+  its merchant, total and product lines, and linked to the card payment once that is booked.
+  The K-Ruoka app's PDFs are parsed directly; every other receipt is read by Claude
+  (`RECEIPT_MODEL`), and a receipt whose lines don't add up to its total is not stored.
 - **Households.** Users in a household can see their stats combined, with payments between
   the members left out.
 
@@ -138,6 +143,8 @@ curl -H "Authorization: Bearer donna_..." "https://your-host/api/stats?from=2026
 | `POST /api/categorizations` | `{"assignments": [{"transaction_id": 1, "category_id": 2}], "dry_run": false}`; fills in blanks only |
 | `GET /api/categories`, `POST /api/categories` | `{"name", "kind", "parent", "description"}`; a taken name is refused |
 | `GET /api/accounts`, `POST /api/accounts` | `{"name"}` creates a manual account (cash) |
+| `POST /api/receipts` | A shop receipt as multipart `file` (PDF or picture); answers 202 while it is read |
+| `GET /api/receipts`, `GET /api/receipts/:id` | Receipts with their status, merchant, total and payment; one with its product lines |
 | `GET /api/transactions?from=2026-10-01&to=2026-10-31` | Every transaction in the range, oldest first, with its account, status and category |
 | `POST /api/transactions` | `{"account_id", "date", "amount", "counterparty", "description", "category_id"}` on a manual account |
 

@@ -1,0 +1,44 @@
+         *K-Supermarket Esimerkki*
+     Esimerkkikatu 1, 00100 Helsinki
+            Puh. 010 000 0000
+   Avoinna ark. 7-22, la 7-22, su 9-22
+
+K005   M012345/6789      17.05    3.10.2026
+
+Kahvi 500g                            6,49
+PLUSSA-ETU                            1,00-
+Tomaatti kg                           2,10
+  0,500 KG         4,20 €/KG
+Maito 1l                              2,38
+      2 KPL        1,19 €/KPL
+2*PLUSSA-TASAERÄ 2 KPL/5,00 EUR
+  Voi 200g                           11,56
+      4 KPL        2,89 €/KPL
+PLUSSA-ETU                            1,56-
+PLUSSA-TASAERÄ 2 KPL/4,50 EUR
+  Suklaa 200g                         2,99
+  Karkkipussi 220g                    2,79
+PLUSSA-ETU                            1,28-
+Leipä 500g                            2,49
+Pullopantti 0,40                      0,40
+Palautus                              0,80-
+                                ----------
+YHTEENSÄ                             26,56
+
+KANTA-ASIAKAS
+  KORTTI: 0000
+  PLUSSA-EDUT YHTEENSÄ                3,84
+
+CARD TRANSACTION
+
+Card:                           MASTERCARD
+                    **** **** **** 1234 LP
+Reference:                    000000000000
+
+Credit/Charge                    26,56 EUR
+
+ALV        VEROTON      VERO   VEROLLINEN
+2  13,50%    23,40      3,16        26,56
+YHTEENSÄ     23,40      3,16        26,56
+
+  KIITOS KÄYNNISTÄ, TERVETULOA UUDELLEEN!

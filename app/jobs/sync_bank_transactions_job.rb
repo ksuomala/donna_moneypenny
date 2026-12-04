@@ -34,6 +34,8 @@ class SyncBankTransactionsJob < ApplicationJob
     # failed: the others' transactions are new.
     User.categorizing.each { |user| apply_rules(user) } if Rails.configuration.x.categorizer.rules
     CategorizeTransactionsJob.perform_later
+    # A receipt sent in before its payment was booked finds it now.
+    Receipt.match_transactions!
   end
 
   private

@@ -67,6 +67,21 @@ namespace :telegram do
     end
   end
 
+  desc "The reminder to record loan balances, as the reports job sends it after a sync when none was recorded in two weeks. " \
+       "EMAIL=... for one user, otherwise everyone with loans; DRY_RUN=1 prints it instead of sending (a real send counts as this fortnight's)"
+  task loan_balances: :environment do
+    users = ENV["EMAIL"] ? [ telegram_owner ] : User.where(id: Loan.select(:user_id)).order(:id).to_a
+    users.each do |user|
+      reminder = Telegram::LoanBalanceReminder.new(user)
+      if ENV["DRY_RUN"].present?
+        due = reminder.due
+        puts "--- #{user.email_address} -> #{Telegram::Chats.for(user).join(", ").presence || "nobody"}", (due.any? ? reminder.text(due) : "nothing to remind about"), ""
+      else
+        puts "#{user.email_address}: #{reminder.send!.any? ? "sent" : "nothing sent"}"
+      end
+    end
+  end
+
   def telegram_owner
     if ENV["HOUSEHOLD"].present?
       Household.find_by!(name: ENV["HOUSEHOLD"].strip)

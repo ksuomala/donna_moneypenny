@@ -2,7 +2,8 @@
 # transactions: the weekly report for every user and household with a chat whose turn it is
 # (Telegram::WeeklyReport.due?, once a week on the first sync of the week), then the budget
 # alerts due (Telegram::BudgetAlerts, once per threshold and month), then the subscriptions whose
-# payment hasn't come (Telegram::MissingPayments, once each). A failed send for one
+# payment hasn't come (Telegram::MissingPayments, once each), then the reminders to record loan
+# balances (Telegram::LoanBalanceReminder, at most once in two weeks). A failed send for one
 # recipient doesn't stop the others; the job fails at the end so it shows in Solid Queue.
 # Running it twice sends nothing twice.
 class ReportsJob < ApplicationJob
@@ -37,6 +38,14 @@ class ReportsJob < ApplicationJob
     rescue StandardError => e
       failures << "missing payments for #{user.email_address}: #{e.message}"
       Rails.logger.error("[telegram] missing payments for #{user.email_address} failed: #{e.class}: #{e.message}")
+    end
+
+    User.where(id: Loan.select(:user_id)).order(:id).each do |user|
+      sent = Telegram::LoanBalanceReminder.new(user).send!
+      Rails.logger.info("[telegram] loan balance reminder sent for #{user.email_address}") if sent.any?
+    rescue StandardError => e
+      failures << "loan balance reminder for #{user.email_address}: #{e.message}"
+      Rails.logger.error("[telegram] loan balance reminder for #{user.email_address} failed: #{e.class}: #{e.message}")
     end
 
     raise Telegram::Client::Error, "Reports failed: #{failures.join('; ')}" if failures.any?

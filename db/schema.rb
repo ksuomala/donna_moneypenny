@@ -383,6 +383,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
     t.string "telegram_chat_id"
     t.datetime "weekly_report_sent_at"
     t.text "telegram_bot_token"
+    t.date "loan_balances_reminded_on"
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["household_id"], name: "index_users_on_household_id"
   end

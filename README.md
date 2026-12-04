@@ -91,7 +91,8 @@ transactions: a weekly report on the first sync of the week (last week's income,
 top categories, and this month against the budget), and one message when the month's spending
 passes 50 and 100 % of the budget's monthly total, each once per month. After each user's
 categorizer run, the user gets a list of the transactions still without a category, each listed
-once, with ids to answer by (`transactions:categorize`). A user and a household
+once, with ids to answer by (`transactions:categorize`). A user whose bank loans have had no
+balance recorded in two weeks (`loans:record_balance`) is reminded, at most once a fortnight. A user and a household
 each have a chat of their own; a household without one is reached through its members' chats.
 Any bot's token works, also one another program already uses for its own chat: sending doesn't
 interfere with receiving. A user can have a bot of their own (`telegram:bot`), such as the one their own
@@ -107,6 +108,7 @@ bin/rails telegram:test EMAIL=you@example.com
 bin/rails telegram:weekly_report DRY_RUN=1                 # print instead of send
 bin/rails telegram:budget_alerts DRY_RUN=1
 bin/rails telegram:uncategorized DRY_RUN=1
+bin/rails telegram:loan_balances DRY_RUN=1
 ```
 
 `BUDGET_ALERT_THRESHOLDS` (default `50,100`) sets the percentages.

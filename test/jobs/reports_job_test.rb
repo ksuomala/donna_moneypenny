@@ -44,6 +44,17 @@ class ReportsJobTest < ActiveJob::TestCase
     end
   end
 
+  test "reminds to record loan balances, once in two weeks" do
+    @one.loans.create!(name: "Car loan", creditor: "Nordea Rahoitus").balances.create!(on: 3.weeks.ago.to_date, balance: 9_000)
+
+    TelegramStub.with do |stub|
+      2.times { ReportsJob.perform_now }
+
+      reminders = stub.messages.select { |message| message.text.include?("loan balance") }
+      assert_equal [ "111" ], reminders.map(&:chat_id)
+    end
+  end
+
   test "does nothing when nobody has a chat" do
     User.update_all(telegram_chat_id: nil)
     TelegramStub.with { |stub| ReportsJob.perform_now; assert_empty stub.messages }

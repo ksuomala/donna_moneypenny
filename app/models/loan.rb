@@ -15,15 +15,24 @@ class Loan < ApplicationRecord
   # balance is the latest recorded one plus every linked transaction booked after it, since
   # money received (positive) adds to the debt and payments (negative) reduce it.
   def balance_on(date)
-    snapshot = balances.where(on: ..date).order(:on).last
+    snapshot = snapshot_on(date)
     return unless snapshot
     return snapshot.balance unless balance_from_transactions?
 
-    snapshot.balance + bank_transactions.booked.where(occurred_on: (snapshot.on + 1)..date).sum(:amount)
+    snapshot.balance + moved_since(snapshot, date).sum(:amount)
   end
 
   def balance
     balance_on(Date.current)
+  end
+
+  # Whether balance_on(date) is what was really owed that day: a recorded balance goes out of
+  # date once money moves on the loan after it, since we don't know how much of it was interest.
+  def balance_current_on?(date)
+    snapshot = snapshot_on(date)
+    return false unless snapshot
+
+    balance_from_transactions? || moved_since(snapshot, date).none?
   end
 
   # Sets the investments this loan was taken for (loans:finance), in place of the earlier ones.
@@ -33,4 +42,9 @@ class Loan < ApplicationRecord
       categories.each { |category| category.update!(financing_loan: self) }
     end
   end
+
+  private
+
+  def snapshot_on(date) = balances.where(on: ..date).order(:on).last
+  def moved_since(snapshot, date) = bank_transactions.booked.where(occurred_on: (snapshot.on + 1)..date)
 end

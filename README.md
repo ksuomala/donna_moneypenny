@@ -18,9 +18,10 @@ you stats.
   balances for any period, in euros or converted to another currency at the ECB rate.
 - **Budgets.** A monthly total and per-category amounts from a start date, shown against the
   period's spending on the stats page.
-- **Debts and cashflow.** What is left of the net after loan payments, how much the debt
-  changed, and for the loans marked as being paid off (`loans:paying_off`) the pace and the
-  month they reach zero.
+- **Debts and cashflow.** What is left of the net after loan payments, what was paid on the
+  debts and how much they shrank by their recorded balances (`loans:record_balance`), and for
+  the loans marked as being paid off (`loans:paying_off`) the pace and the month they reach
+  zero.
 - **Investments.** What each one received and cost, and what is left after the payments on the
   loan taken for it (`loans:finance`).
 - **Subscriptions.** Payments charged every month, found in the history

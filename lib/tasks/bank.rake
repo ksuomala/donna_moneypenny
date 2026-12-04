@@ -33,6 +33,13 @@ namespace :accounts do
     puts "#{dry_run ? "Would record" : "Recorded"} #{account.display_name}: #{count.booked.to_s("F")} EUR on #{count.on}"
   end
 
+  desc "Set a credit card's yearly interest rate in percent (empty when it isn't known). ACCOUNT=id RATE=18.5"
+  task interest_rate: :environment do
+    account = BankAccount.find(ENV.fetch("ACCOUNT"))
+    account.update!(interest_rate: ENV.fetch("RATE").presence&.then { |rate| BigDecimal(rate) })
+    puts "#{account.display_name}: #{account.interest_rate ? "#{account.interest_rate.to_s("F")} % a year" : "interest rate not known"}"
+  end
+
   desc "Print an account's booked transactions in a range, oldest first, with the balance after each (read-only). ACCOUNT=5 FROM=2026-10-01 TO=2026-10-15"
   task transactions: :environment do
     account = BankAccount.find(ENV.fetch("ACCOUNT"))

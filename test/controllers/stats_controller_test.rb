@@ -192,7 +192,7 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".stat-tile", text: /Estimated net worth\s+150,00 €/
     assert_select "form[action='#{balance_refreshes_path}'] button", "Refresh bank balances"
-    assert_select "[role=tablist] [role=tab]", 5
+    assert_select "[role=tablist] [role=tab]", 6
     assert_select "[role=tab]", "Overview"
     assert_select "[role=tab]", "Investments"
     assert_select "[role=tab]", "Subscriptions"
@@ -319,6 +319,29 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#stats-assets svg.net-worth-chart[aria-label='Value of the assets over time'] circle", 4
     assert_select "#stats-assets svg circle title", text: /#{I18n.l(@today, format: :long)}: 12 000,00 €/
+  end
+
+  test "the prediction tab shows where the net worth is heading and how the debts are paid" do
+    salary = @user.transaction_categories.create!(name: "Salary", kind: :income)
+    month = @today.beginning_of_month
+    @account.balances.create!(on: @today, booked: 10_000)
+    [ 1, 2, 3 ].each { |ago| @account.bank_transactions.create!(entry_reference: "pay#{ago}", occurred_on: month.months_ago(ago), amount: 2_000, currency: "EUR", transaction_category: salary) }
+    @user.loans.create!(name: "Car loan", creditor: "Nordea Rahoitus", interest_rate: 12, monthly_goal: 600).balances.create!(on: @today, balance: 1_000)
+
+    get stats_path
+
+    assert_select "[role=tab]", "Prediction"
+    assert_select "#stats-prediction .chip-active", "3 months"
+    assert_select "#stats-prediction .loans-summary", /Net\s+\+2 000,00 €\s+a month\s+\(from \+2 000,00 € to \+2 000,00 €\)\s+· interest\s+10,00 €\s+a month now/
+    assert_select "#stats-prediction .stat-tile", 7
+    assert_select "#stats-prediction .stat-tile", text: /3 months\s+14 985,90 €\s+\+5 985,90 €/
+    assert_select "#stats-prediction svg.net-worth-chart polygon.prediction-band"
+    assert_select "#stats-prediction svg.net-worth-chart circle", 8
+    assert_select "#stats-prediction table.prediction-debts tbody tr", text: /Car loan\s+Nordea Rahoitus\s+1 000,00 €\s+12 %\s+600,00 € goal\s+#{month.months_since(2).strftime("%b %Y")}/
+
+    get stats_path(basis: 12)
+    assert_select "#stats-prediction .chip-active", "12 months"
+    assert_select "#stats-prediction .loans-summary", /Net\s+\+500,00 €/
   end
 
   test "debt payoff lists the loans being paid off, each expanding into its chart and payments" do

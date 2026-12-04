@@ -213,6 +213,58 @@ module StatsHelper
     end
   end
 
+  # "12,5 %", "≈ 10,13 %" for a rate implied by the loan's history, "–" without one.
+  def prediction_rate(debt)
+    return tag.span("–", class: "muted") if debt.rate_source == :none
+
+    rate = number_to_percentage(debt.rate, precision: 2, separator: ",", strip_insignificant_zeros: true, format: "%n %")
+    debt.rate_source == :implied ? "≈ #{rate}" : rate
+  end
+
+  # The predicted net worth as a line through the months, over the range between the worst
+  # and the best month, with a marker at each horizon.
+  def prediction_chart(prediction)
+    points = prediction.points
+    minimum, maximum = points.flat_map { |point| [ point.low, point.high ] }.minmax
+    padding = maximum == minimum ? [ maximum.abs * 0.05, 1 ].max : (maximum - minimum) * 0.08
+    minimum -= padding
+    maximum += padding
+
+    width = 720
+    height = 300
+    left = 76
+    right = 24
+    top = 18
+    bottom = 38
+    x = ->(month) { (left + month.to_f / (points.size - 1) * (width - left - right)).round(1) }
+    y = ->(amount) { (top + (maximum - amount).to_f / (maximum - minimum) * (height - top - bottom)).round(1) }
+
+    grid = [ minimum, (minimum + maximum) / 2, maximum ].map do |value|
+      safe_join([
+        tag.line(x1: left, y1: y.(value), x2: width - right, y2: y.(value), class: "net-worth-grid"),
+        tag.text(compact_money(value), x: left - 8, y: y.(value) + 5, class: "net-worth-label", "text-anchor": "end")
+      ])
+    end
+    highs = points.each_with_index.map { |point, month| "#{x.(month)},#{y.(point.high)}" }
+    lows = points.each_with_index.map { |point, month| "#{x.(month)},#{y.(point.low)}" }
+    band = tag.polygon(points: (highs + lows.reverse).join(" "), class: "prediction-band")
+    line = tag.polyline(points: points.each_with_index.map { |point, month| "#{x.(month)},#{y.(point.amount)}" }.join(" "), class: "net-worth-line")
+    months = BankTransactions::NetWorthPrediction::HORIZONS.keys
+    markers = ([ 0 ] + months).map do |month|
+      point = points[month]
+      tag.circle(cx: x.(month), cy: y.(point.amount), r: 4, class: "net-worth-point") do
+        tag.title("#{l(point.date, format: :long)}: #{money(point.amount)} (#{money(point.low)} – #{money(point.high)})")
+      end
+    end
+    dates = ([ 0 ] + months.select { |month| month >= 12 }).map do |month|
+      tag.text(l(points[month].date, format: "%b %y"), x: x.(month), y: height - 8, class: "net-worth-label", "text-anchor": "middle")
+    end
+
+    tag.svg(viewBox: "0 0 #{width} #{height}", class: "net-worth-chart", role: "img", "aria-label": "Predicted net worth") do
+      safe_join(grid + [ band, line ] + markers + dates)
+    end
+  end
+
   private
 
   def donut_segment(start, sweep, outer, inner)

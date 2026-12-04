@@ -282,6 +282,8 @@
   display: flex;
   gap: 0.25rem;
   border-bottom: 1px solid var(--hairline);
+  overflow: auto hidden;
+  scrollbar-width: thin;
 }
 
 .tabs ~ [role="tabpanel"] {
@@ -295,6 +297,7 @@
 }
 
 .tab {
+  flex: none;
   padding: 0.5rem 1rem;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -339,6 +342,32 @@
   fill: var(--bar);
   stroke: var(--background);
   stroke-width: 2;
+}
+
+.prediction-band {
+  fill: var(--bar);
+  opacity: 0.18;
+}
+
+.prediction .quick-filters {
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.prediction .stat-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.prediction .stat-tile strong {
+  font-size: 1.1rem;
+}
+
+.prediction .stat-tile .trend {
+  white-space: nowrap;
+}
+
+.prediction .ledger-scroll {
+  margin-top: 1rem;
 }
 
 .net-worth-changes {

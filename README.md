@@ -22,6 +22,10 @@ you stats.
   debts and how much they shrank by their recorded balances (`loans:record_balance`), and for
   the loans marked as being paid off (`loans:paying_off`) the pace and the month they reach
   zero.
+- **Prediction.** Where the net worth is heading over the next ten years, month by month: the
+  average net of the last months minus the interest on the debts, which are paid by their
+  monthly goals (`loans:monthly_goal`) and interest rates (`loans:interest_rate`,
+  `accounts:interest_rate`), the highest rate first.
 - **Investments.** What each one received and cost, and what is left after the payments on the
   loan taken for it (`loans:finance`).
 - **Subscriptions.** Payments charged every month, found in the history

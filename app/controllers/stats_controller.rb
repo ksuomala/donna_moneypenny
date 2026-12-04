@@ -4,7 +4,7 @@ class StatsController < ApplicationController
   # Defaults to this month. Quick filters pass ?period=week|month|year, the month tabs
   # ?month=YYYY-MM, and the timeline form ?from=&to= (either end may be left open-ended to
   # today / the start of the month). ?currency=DKK shows the amounts in another currency and
-  # is remembered in the session.
+  # is remembered in the session. ?basis=3|6|12 is how many past months the prediction goes by.
   def show
     session[:stats_currency] = params[:currency] if params[:currency].present?
     @currency = DisplayCurrency.for(session[:stats_currency])
@@ -30,6 +30,8 @@ class StatsController < ApplicationController
     @net_worth_history = BankTransactions::NetWorthHistory.new(users: @stats.users).call
     @net_worth = @net_worth_history.current
     @debt_payoff = BankTransactions::DebtPayoff.new(users: @stats.users).call
+    @prediction_basis = params[:basis].to_i.presence_in(BankTransactions::NetWorthPrediction::BASES) || BankTransactions::NetWorthPrediction::BASES.first
+    @prediction = BankTransactions::NetWorthPrediction.new(users: @stats.users, basis_months: @prediction_basis).call
     @assets = Asset.where(user: @stats.users).order(:name).map { |asset| asset.holding_on(@today) }
     @asset_history = Asset.value_history(@assets.map(&:asset), today: @today)
     @subscriptions = Subscription.active.where(user: @stats.users).order(:name).map { |subscription| subscription.status(@today) }

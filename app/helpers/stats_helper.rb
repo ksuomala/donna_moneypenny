@@ -131,6 +131,13 @@ module StatsHelper
     end
   end
 
+  # Under the Debt reduced tile: what the payments lost to interest, and the debts it couldn't count.
+  def debt_reduced_note(stats)
+    unknown = stats.debt_reduced_unknown
+    [ ("#{money(stats.loan_interest)} interest and fees" unless stats.loan_interest.zero?),
+      ("#{pluralize(unknown, "debt")} without a current balance" if unknown.positive?) ].compact.join(" · ")
+  end
+
   # Where a debt is heading, for its row in the payoff list (BankTransactions::DebtPayoff).
   def debt_outlook(debt)
     if debt.paid_off?

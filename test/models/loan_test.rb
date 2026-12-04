@@ -21,6 +21,30 @@ class LoanTest < ActiveSupport::TestCase
     assert_equal 246_000, loan.balance_on(Date.new(2026, 10, 1))
   end
 
+  test "a bank loan's recorded balance is current until money moves on the loan" do
+    loan = Loan.create!(name: "Mortgage", creditor: "Nordea")
+    loan.balances.create!(on: Date.new(2026, 5, 31), balance: 250_000)
+    transaction("same day", "2026-05-31", -1200, loan)
+    transaction("hold", "2026-06-10", -1200, loan, status: "pending")
+    transaction("p", "2026-06-15", -1200, loan)
+
+    assert_not loan.balance_current_on?(Date.new(2026, 5, 30))
+    assert loan.balance_current_on?(Date.new(2026, 6, 14))
+    assert_not loan.balance_current_on?(Date.new(2026, 6, 15))
+
+    loan.balances.create!(on: Date.new(2026, 6, 30), balance: 249_000)
+    assert loan.balance_current_on?(Date.new(2026, 7, 31))
+  end
+
+  test "an interest-free loan's balance is current from its first recorded one" do
+    loan = Loan.create!(name: "Loan from a friend", creditor: "Friend", balance_from_transactions: true)
+    loan.balances.create!(on: Date.new(2026, 3, 31), balance: 0)
+    transaction("out", "2026-04-01", 20_000, loan)
+
+    assert_not loan.balance_current_on?(Date.new(2026, 3, 30))
+    assert loan.balance_current_on?(Date.new(2026, 4, 30))
+  end
+
   test "an interest-free loan's balance follows its booked transactions" do
     loan = Loan.create!(name: "Loan from a friend", creditor: "Friend", balance_from_transactions: true)
     loan.balances.create!(on: Date.new(2026, 3, 31), balance: 0)

@@ -26,9 +26,9 @@ module BankTransactions
     end
 
     # balance is what's owed at the end of the range and change how much that moved during it
-    # (nil when we don't know the balance). taken is the money received from the loan in the
-    # range and paid the payments made on it, both as positive amounts. limit is a credit
-    # card's credit limit; loans have none.
+    # (nil when we don't know the balance at either end, see Loan#balance_current_on?). taken
+    # is the money received from the loan in the range and paid the payments made on it, both
+    # as positive amounts. limit is a credit card's credit limit; loans have none.
     LoanRow = Data.define(:name, :creditor, :balance, :change, :taken, :paid, :limit) do
       def initialize(limit: nil, **attributes) = super
     end
@@ -83,8 +83,21 @@ module BankTransactions
     # doesn't count: this is what the period would have looked like without new loans.
     def cashflow = net - loans_paid
 
-    # How much the loans grew (positive) or shrank by the money that moved: taken minus paid.
-    def debt_change = loans_taken - loans_paid
+    # The money that moved on the loans: taken minus paid, so payments come out negative. A
+    # payment counts in full, interest and fees included.
+    def debt_payments = loans_taken - loans_paid
+
+    # How much less is owed at the end of the range than before it (negative when the debt
+    # grew), over the loans and cards whose change is known; nil when none is.
+    def debt_reduced
+      changes = loans.filter_map(&:change)
+      -changes.sum(BigDecimal(0)) if changes.any?
+    end
+
+    def debt_reduced_unknown = loans.count { |row| row.change.nil? }
+
+    # The part of the loan payments that didn't bring the balance down, where the change is known.
+    def loan_interest = loan_rows.select(&:change).sum(BigDecimal(0)) { |row| row.paid - row.taken + row.change }
 
     # Each investment with money moving in the range, or with payments on the loan taken for it
     # (TransactionCategory#financing_loan). A loan taken for several investments has its
@@ -234,7 +247,7 @@ module BankTransactions
     # In a household, a loan from one member to another (the creditor is another member, by
     # their aliases) is money inside the household and is left out.
     def loan_rows
-      Loan.where(user: users).order(:name).filter_map do |loan|
+      @loan_rows ||= Loan.where(user: users).order(:name).filter_map do |loan|
         next if household? && HouseholdAlias.match?(loan.creditor, HouseholdAlias.where(user: users - [ loan.user ]).pluck(:name))
 
         balance = loan.balance_on(range.end)
@@ -244,7 +257,8 @@ module BankTransactions
         paid = -moved.where(amount: ...0).sum(:amount)
         next if balance&.zero? && taken.zero? && paid.zero?
 
-        LoanRow.new(name: loan.name, creditor: loan.creditor, balance:, change: (balance - before if balance && before), taken:, paid:)
+        known = loan.balance_current_on?(range.end) && loan.balance_current_on?(range.begin - 1)
+        LoanRow.new(name: loan.name, creditor: loan.creditor, balance:, change: (balance - before if known), taken:, paid:)
       end
     end
 

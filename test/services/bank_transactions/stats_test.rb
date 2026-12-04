@@ -129,7 +129,44 @@ class BankTransactions::StatsTest < ActiveSupport::TestCase
 
     assert_equal 2_000, stats.net
     assert_equal(-400, stats.cashflow)
-    assert_equal(-1_900, stats.debt_change)
+    assert_equal(-1_900, stats.debt_payments)
+  end
+
+  test "debt reduced is how far the balances fell, and the rest of the payments is interest" do
+    loans = TransactionCategory.create!(name: "Loans", exclude_from_stats: true)
+    car = Loan.create!(name: "Car loan", creditor: "Nordea Rahoitus")
+    car.balances.create!(on: Date.new(2026, 9, 30), balance: 10_000)
+    car.balances.create!(on: Date.new(2026, 10, 31), balance: 9_800)
+    txn(-250, loans).update!(loan: car)
+    friend = Loan.create!(name: "Loan from a friend", creditor: "Friend", balance_from_transactions: true)
+    friend.balances.create!(on: Date.new(2026, 9, 30), balance: 1_000)
+    txn(-300, loans).update!(loan: friend)
+    card = CreditCard.create!(bank_connection: @account.bank_connection, uid: "card", name: "Credit Card", currency: "EUR")
+    card.balances.create!(on: Date.new(2026, 9, 30), booked: -400)
+    card.bank_transactions.create!(entry_reference: "buy", occurred_on: Date.new(2026, 10, 10), amount: -100, currency: "EUR")
+
+    assert_equal(-550, stats.debt_payments)
+    assert_equal 400, stats.debt_reduced
+    assert_equal 50, stats.loan_interest
+    assert_equal 0, stats.debt_reduced_unknown
+  end
+
+  test "a loan paid after its last recorded balance isn't counted in debt reduced" do
+    loans = TransactionCategory.create!(name: "Loans", exclude_from_stats: true)
+    car = Loan.create!(name: "Car loan", creditor: "Nordea Rahoitus")
+    car.balances.create!(on: Date.new(2026, 9, 30), balance: 10_000)
+    txn(-250, loans).update!(loan: car)
+
+    assert_equal [ 10_000, nil, 250 ], stats.loans.first.to_h.values_at(:balance, :change, :paid)
+    assert_nil stats.debt_reduced
+    assert_equal 1, stats.debt_reduced_unknown
+    assert_equal 0, stats.loan_interest
+
+    friend = Loan.create!(name: "Loan from a friend", creditor: "Friend", balance_from_transactions: true)
+    friend.balances.create!(on: Date.new(2026, 9, 30), balance: 1_000)
+    txn(-300, loans).update!(loan: friend)
+
+    assert_equal 300, BankTransactions::Stats.new(@range, user: User.owner).debt_reduced
   end
 
   test "investments show what they received and cost, and what's left after their share of the loan taken for them" do

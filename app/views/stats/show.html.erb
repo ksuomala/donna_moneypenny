@@ -97,9 +97,18 @@
           <span class="muted trend">net − <%= money(@stats.loans_paid) %> paid on loans</span>
         </div>
         <div class="stat-tile">
-          <span class="muted">Debt change</span>
-          <strong class="<%= class_names("amount-positive": @stats.debt_change.negative?, "amount-negative": @stats.debt_change.positive?) %>"><%= signed_money(@stats.debt_change) %></strong>
+          <span class="muted">Debt payments</span>
+          <strong class="<%= class_names("amount-positive": @stats.debt_payments.negative?, "amount-negative": @stats.debt_payments.positive?) %>"><%= signed_money(@stats.debt_payments) %></strong>
           <span class="muted trend">taken <%= money(@stats.loans_taken) %> − paid <%= money(@stats.loans_paid) %></span>
+        </div>
+        <div class="stat-tile">
+          <span class="muted">Debt reduced</span>
+          <% if (reduced = @stats.debt_reduced) %>
+            <strong class="<%= class_names("amount-positive": reduced.positive?, "amount-negative": reduced.negative?) %>"><%= signed_money(reduced) %></strong>
+          <% else %>
+            <strong class="muted">unknown</strong>
+          <% end %>
+          <span class="muted trend"><%= debt_reduced_note(@stats) %></span>
         </div>
       </div>
 

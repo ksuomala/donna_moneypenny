@@ -197,7 +197,7 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[role=tab]", "Investments"
     assert_select "[role=tab]", "Subscriptions"
     assert_select "[role=tab]", "Net worth"
-    assert_select "#stats-overview .stat-tiles .stat-tile", 5
+    assert_select "#stats-overview .stat-tiles .stat-tile", 6
     assert_select "#stats-overview [role=group][aria-label='Chart view'] button", 2
     assert_select "#stats-net-worth .stat-tiles", 0
     assert_select "#stats-net-worth table.accounts tfoot td:last-child", "–"
@@ -234,7 +234,7 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".stat-tile strong.amount-negative", "−20,00 €"
   end
 
-  test "cashflow and debt change count what moved on the loans" do
+  test "cashflow and debt payments count what moved on the loans" do
     loans = @user.transaction_categories.create!(name: "Loans", exclude_from_stats: true)
     loan = @user.loans.create!(name: "Car loan", creditor: "Nordea Rahoitus")
     txn(-100, @today)
@@ -245,8 +245,24 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     get stats_path
 
     assert_select ".stat-tile", text: /Cashflow\s+−350,00 €\s+net − 250,00 € paid on loans/
-    assert_select ".stat-tile", text: /Debt change\s+\+650,00 €\s+taken 900,00 € − paid 250,00 €/
+    assert_select ".stat-tile", text: /Debt payments\s+\+650,00 €\s+taken 900,00 € − paid 250,00 €/
     assert_select ".stat-tile strong.amount-negative", "+650,00 €"
+    assert_select ".stat-tile", text: /Debt reduced\s+unknown\s+1 debt without a current balance/
+  end
+
+  test "debt reduced shows how far the balances fell and the interest in the payments" do
+    loans = @user.transaction_categories.create!(name: "Loans", exclude_from_stats: true)
+    loan = @user.loans.create!(name: "Car loan", creditor: "Nordea Rahoitus")
+    month = @today.beginning_of_month
+    loan.balances.create!(on: month - 1, balance: 10_000)
+    @account.bank_transactions.create!(entry_reference: "paid", occurred_on: month, amount: -250, currency: "EUR", loan:, transaction_category: loans)
+    loan.balances.create!(on: month, balance: 9_800)
+
+    get stats_path
+
+    assert_select ".stat-tile", text: /Debt payments\s+−250,00 €/
+    assert_select ".stat-tile", text: /Debt reduced\s+\+200,00 €\s+50,00 € interest and fees/
+    assert_select ".stat-tile strong.amount-positive", "+200,00 €"
   end
 
   test "debt payoff lists the loans being paid off, each expanding into its chart and payments" do

@@ -3,10 +3,12 @@ module BankTransactions
   # (loans:paying_off) and every credit card with something owed. As of today, whatever period
   # the stats page shows.
   #
-  # A debt's pace is how much it shrank per month over the last three full months: for a loan
-  # the payments made minus the money taken (interest isn't known, so a bank loan really
-  # shrinks slower), for a card the fall in what's owed. paid_off_on is the month the debt
-  # reaches zero at that pace, nil when it isn't shrinking or the pace isn't known.
+  # A debt's pace is how much it shrank per month. For a card it is the fall in what's owed
+  # over the last three full months, and for an interest-free loan (balance_from_transactions)
+  # the payments made minus the money taken over them. A bank loan's payments are part
+  # interest, so its pace is the fall between its recorded balances (recorded_pace).
+  # paid_off_on is the month the debt reaches zero at that pace, nil when it isn't shrinking
+  # or the pace isn't known.
   class DebtPayoff
     PACE_MONTHS = 3
     HISTORY_MONTHS = 12
@@ -14,8 +16,10 @@ module BankTransactions
     Point = Data.define(:date, :amount)
 
     # points are the month-end balances we know of, oldest first, ending today; payments the
-    # loan's transactions the pace was counted from, newest first (none for a card).
-    Debt = Data.define(:name, :creditor, :balance, :pace, :paid_off_on, :points, :payments) do
+    # loan's transactions in the last three full months, newest first (none for a card).
+    # pace_between is the days of the two recorded balances a bank loan's pace was counted
+    # between, nil when the pace is over the last three full months.
+    Debt = Data.define(:name, :creditor, :balance, :pace, :pace_between, :paid_off_on, :points, :payments) do
       def paid_off? = balance&.zero?
 
       # From when there was something owed: a chart shouldn't start at the zero before the loan was taken.
@@ -64,9 +68,24 @@ module BankTransactions
 
       loans.map do |loan|
         moved = loan.bank_transactions.booked.where(occurred_on: @window)
-        debt(name: loan.name, creditor: loan.creditor, pace: -moved.sum(:amount) / PACE_MONTHS,
+        pace, pace_between = loan.balance_from_transactions? ? -moved.sum(:amount) / PACE_MONTHS : recorded_pace(loan)
+        debt(name: loan.name, creditor: loan.creditor, pace:, pace_between:,
              payments: moved.includes(:bank_account).order(occurred_on: :desc, id: :desc).to_a) { |date| loan.balance_on(date) }
       end
+    end
+
+    # The fall per month between two recorded balances, with their days: from the last one at
+    # least three months before the latest (the first one, in a shorter history) to the latest.
+    # Nil until the two are a month apart.
+    def recorded_pace(loan)
+      recorded = loan.balances.where(on: ..@today).order(:on)
+      latest = recorded.last
+      return unless latest
+
+      from = recorded.where(on: ..latest.on.months_ago(PACE_MONTHS)).last || recorded.first
+      return if from.on > latest.on.prev_month
+
+      [ ((from.balance - latest.balance) * 365 / (12 * (latest.on - from.on).to_i)).round(2), from.on..latest.on ]
     end
 
     def card_debts
@@ -80,13 +99,13 @@ module BankTransactions
     end
 
     # The month of the last payment, when each month from this one on brings the debt down by the pace.
-    def debt(name:, creditor:, pace:, payments:, &balance_on)
+    def debt(name:, creditor:, pace:, payments:, pace_between: nil, &balance_on)
       balance = balance_on.call(@today)
       owed = balance_on.call(@month - 1) || balance
       paid_off_on = @month.months_since((owed / pace).ceil - 1) if balance&.positive? && owed.positive? && pace&.positive?
       points = @dates.filter_map { |date| balance_on.call(date)&.then { |amount| Point.new(date:, amount:) } }
 
-      Debt.new(name:, creditor:, balance:, pace:, paid_off_on:, points:, payments:)
+      Debt.new(name:, creditor:, balance:, pace:, pace_between:, paid_off_on:, points:, payments:)
     end
   end
 end

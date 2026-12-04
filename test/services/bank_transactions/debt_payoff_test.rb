@@ -74,6 +74,33 @@ class BankTransactions::DebtPayoffTest < ActiveSupport::TestCase
     assert_nil payoff.paid_off_on, "a loan without a known balance has no month either"
   end
 
+  test "a bank loan's pace is the fall between its recorded balances, not its payments" do
+    loan = @user.loans.create!(name: "Credit line", creditor: "Nordea Rahoitus", paying_off: true)
+    [ [ "2026-09-19", 9_000 ], [ "2026-10-20", 8_950 ], [ "2026-12-01", 8_760 ] ].each { |on, balance| loan.balances.create!(on:, balance:) }
+    [ "2026-09-15", "2026-10-15", "2026-11-16" ].each { |on| moved(loan, on, -250) }
+
+    debt = payoff.debts.sole
+
+    # 240 less in 73 days, a fifth of a year
+    assert_equal [ 8_760, 100, Date.new(2026, 9, 19)..Date.new(2026, 12, 1) ], debt.to_h.values_at(:balance, :pace, :pace_between)
+    assert_equal Date.new(2034, 5, 1), debt.paid_off_on
+    assert_equal 3, debt.payments.size
+
+    loan.balances.create!(on: Date.new(2026, 6, 1), balance: 9_500)
+    loan.balances.create!(on: Date.new(2026, 9, 1), balance: 9_125)
+    assert_equal Date.new(2026, 9, 1)..Date.new(2026, 12, 1), payoff.debts.sole.pace_between, "from the last balance three months before the latest"
+  end
+
+  test "a bank loan has no pace until its recorded balances are a month apart" do
+    loan = @user.loans.create!(name: "Credit line", creditor: "Nordea Rahoitus", paying_off: true)
+    loan.balances.create!(on: Date.new(2026, 11, 20), balance: 9_000)
+    moved(loan, "2026-11-16", -250)
+    assert_nil payoff.debts.sole.pace
+
+    loan.balances.create!(on: Date.new(2026, 12, 5), balance: 8_900)
+    assert_equal [ nil, nil, nil ], payoff.debts.sole.to_h.values_at(:pace, :pace_between, :paid_off_on)
+  end
+
   test "a household leaves out a loan from one member to another" do
     other = users(:two)
     other.household_aliases.create!(name: "Alex Example")

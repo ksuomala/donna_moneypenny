@@ -1,0 +1,58 @@
+<section class="stats-section prediction">
+  <div class="section-heading">
+    <h2>Prediction <span class="muted"><%= money(prediction.horizons.last.amount) %> in <%= prediction.horizons.last.label %></span></h2>
+    <%= info_note do %>From today's net worth, month by month: each month adds the net (income − expenses) and takes off the interest on the debts. The net is the average of the last full months chosen below; the shaded range runs from their worst month to their best. Loans with a monthly goal are paid that much, the others what was paid on them over the same months, and the money freed when a debt is paid off goes to the remaining debt with the highest interest rate. A rate marked ≈ is the one a loan's recorded balances and payments imply. Assets keep today's value, and the rates and the net stay as they are.<% end %>
+  </div>
+
+  <div class="quick-filters" role="group" aria-label="Based on">
+    <span class="muted">Based on the last</span>
+    <% BankTransactions::NetWorthPrediction::BASES.each do |months| %>
+      <%= link_to "#{months} months", stats_path(request.query_parameters.merge(basis: months)), class: [ "chip", { "chip-active": basis == months } ], aria: { current: (basis == months ? "true" : nil) } %>
+    <% end %>
+  </div>
+  <p class="loans-summary">
+    Net <strong><%= signed_money(prediction.surplus) %></strong> a month
+    <span class="muted">(from <%= signed_money(prediction.low_surplus) %> to <%= signed_money(prediction.high_surplus) %>)</span>
+    · interest <strong><%= money(prediction.interest) %></strong> a month now
+  </p>
+
+  <div class="stat-tiles">
+    <% prediction.horizons.each do |horizon| %>
+      <div class="stat-tile">
+        <span class="muted"><%= horizon.label %></span>
+        <strong><%= money(horizon.amount) %></strong>
+        <span class="muted trend"><%= signed_money(horizon.amount - prediction.net_worth) %></span>
+        <span class="muted trend"><%= compact_money(horizon.low) %> – <%= compact_money(horizon.high) %></span>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="chart-scroll"><%= prediction_chart(prediction) %></div>
+
+  <% if prediction.debts.any? %>
+    <div class="ledger-scroll">
+      <table class="ledger prediction-debts">
+        <thead>
+          <tr>
+            <th scope="col">Debt</th>
+            <th scope="col" class="number">Owed</th>
+            <th scope="col" class="number">Rate</th>
+            <th scope="col" class="number">Paid a month</th>
+            <th scope="col">Paid off</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% prediction.debts.each do |debt| %>
+            <tr>
+              <th scope="row"><%= debt.name %> <span class="muted"><%= debt.creditor %></span></th>
+              <td class="number"><%= money(debt.balance) %></td>
+              <td class="number"><%= prediction_rate(debt) %></td>
+              <td class="number"><%= money(debt.payment) %><%= tag.span(" goal", class: "muted") if debt.planned %></td>
+              <td><%= debt.paid_off_on ? l(debt.paid_off_on, format: "%b %Y") : tag.span("not in 10 years", class: "muted") %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</section>

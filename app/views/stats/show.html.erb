@@ -72,6 +72,7 @@
       <button type="button" role="tab" class="tab" id="subscriptions-tab" aria-controls="stats-subscriptions" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="subscriptions" data-action="tabs#select">Subscriptions</button>
       <button type="button" role="tab" class="tab" id="assets-tab" aria-controls="stats-assets" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="assets" data-action="tabs#select">Assets</button>
       <button type="button" role="tab" class="tab" id="net-worth-tab" aria-controls="stats-net-worth" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="net-worth" data-action="tabs#select">Net worth</button>
+      <button type="button" role="tab" class="tab" id="prediction-tab" aria-controls="stats-prediction" aria-selected="false" tabindex="-1" data-tabs-target="tab" data-tab="prediction" data-action="tabs#select">Prediction</button>
     </div>
 
     <div role="tabpanel" id="stats-overview" aria-labelledby="overview-tab" data-tabs-target="panel" data-tab="overview">
@@ -185,6 +186,10 @@
 
       <%= render "accounts", rows: @stats.accounts, total: @stats.account_total, change_total: @stats.account_change_total %>
       <%= render "loans", stats: @stats, rows: @stats.loans, total: @stats.loan_total, taken: @stats.loans_taken, paid: @stats.loans_paid %>
+    </div>
+
+    <div role="tabpanel" id="stats-prediction" aria-labelledby="prediction-tab" data-tabs-target="panel" data-tab="prediction" hidden>
+      <%= render "prediction", prediction: @prediction, basis: @prediction_basis %>
     </div>
   </div>
 </main>

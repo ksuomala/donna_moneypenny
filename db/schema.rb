@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_170000) do
   create_table "api_tokens", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "name", null: false
@@ -84,6 +84,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
     t.string "identification_hash"
     t.datetime "last_synced_at"
     t.string "type"
+    t.decimal "interest_rate", precision: 6, scale: 3
     t.index ["bank_connection_id"], name: "index_bank_accounts_on_bank_connection_id"
     t.index ["iban"], name: "index_bank_accounts_on_iban"
     t.index ["identification_hash"], name: "index_bank_accounts_on_identification_hash"

@@ -8,6 +8,8 @@ class BankAccount < ApplicationRecord
   has_many :balances, class_name: "BankAccountBalance", dependent: :destroy
 
   validates :uid, presence: true, uniqueness: true
+  # A credit card's rate in percent a year (accounts:interest_rate); nil while we don't know it.
+  validates :interest_rate, numericality: { greater_than_or_equal_to: 0, less_than: 100 }, allow_nil: true
 
   scope :owned_by, ->(user) { where(user: user) }
 

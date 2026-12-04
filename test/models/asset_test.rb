@@ -27,6 +27,26 @@ class AssetTest < ActiveSupport::TestCase
     assert_equal [ 1, BigDecimal("11000.5"), "manual" ], @car.holding_on(Date.new(2026, 7, 1)).then { [ it.quantity, it.price.price, it.price.source ] }
   end
 
+  test "an asset links to the category its money moves through, and several can share it" do
+    investment = TransactionCategory.create!(name: "Investment", kind: :investment)
+    flat = TransactionCategory.create!(name: "Apartment A", kind: :investment, parent: investment)
+    holdings = TransactionCategory.create!(name: "Assets", exclude_from_stats: true)
+    coins = TransactionCategory.create!(name: "Bitcoin", exclude_from_stats: true, parent: holdings)
+    wallet = Asset.create!(name: "Second wallet", category: coins)
+
+    @bitcoin.update!(category: coins)
+    @car.update!(category: flat)
+    assert_equal [ @bitcoin, wallet ], coins.assets.order(:id)
+
+    assert_not @car.update(category: investment), "a category with sub-categories only groups them"
+    assert_not @car.update(category: TransactionCategory.create!(name: "Groceries", kind: :expense))
+    theirs = TransactionCategory.create!(name: "Apartment C", kind: :investment, user: User.where.not(id: User.owner.id).first)
+    assert_not @car.update(category: theirs)
+
+    flat.destroy!
+    assert_nil @car.reload.category
+  end
+
   test "something held without a price has no known value" do
     @car.record!(at: ZONE.local(2026, 3, 1, 9), quantity: 1)
     @car.record!(at: ZONE.local(2026, 4, 1, 9), price: 12_000)

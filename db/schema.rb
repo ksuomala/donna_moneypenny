@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_160000) do
   create_table "api_tokens", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "name", null: false
@@ -48,6 +48,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
     t.json "price_source_params"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "category_id"
+    t.index ["category_id"], name: "index_assets_on_category_id"
     t.index ["user_id", "name"], name: "index_assets_on_user_id_and_name", unique: true
     t.index ["user_id"], name: "index_assets_on_user_id"
   end
@@ -388,6 +390,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
   add_foreign_key "api_tokens", "users"
   add_foreign_key "asset_prices", "assets"
   add_foreign_key "asset_quantities", "assets"
+  add_foreign_key "assets", "transaction_categories", column: "category_id", on_delete: :nullify
   add_foreign_key "assets", "users"
   add_foreign_key "bank_account_balances", "bank_accounts"
   add_foreign_key "bank_accounts", "bank_connections"

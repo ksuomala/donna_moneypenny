@@ -1,14 +1,15 @@
 namespace :assets do
   # Every task here is the acting user's (EMAIL=..., default the owner; lib/tasks/acting_user.rake).
 
-  desc "Print every asset: id, name, quantity, price, when the price is from, value, price source (read-only). EMAIL=..."
+  desc "Print every asset: id, name, quantity, price, when the price is from, value, price source, category (read-only). EMAIL=..."
   task list: :environment do
-    puts "# id, name, quantity, price, price at, value, price source"
+    puts "# id, name, quantity, price, price at, value, price source, category"
     today = Time.find_zone(Asset::TIME_ZONE).today
-    acting_user.assets.order(:name).each do |asset|
+    acting_user.assets.includes(:category).order(:name).each do |asset|
       holding = asset.holding_on(today)
       puts [ asset.id, asset.name, holding.quantity.to_s("F"), holding.price&.price&.to_s("F"), holding.price&.at&.iso8601,
-             holding.value&.to_s("F") || "unknown", [ asset.price_source, *asset.price_source_params.to_h.values ].compact.join(" ") ].join("\t")
+             holding.value&.to_s("F") || "unknown", [ asset.price_source, *asset.price_source_params.to_h.values ].compact.join(" "),
+             asset.category&.name ].join("\t")
     end
   end
 
@@ -32,6 +33,15 @@ namespace :assets do
     asset.record!(at: at, quantity: ENV["QUANTITY"], price: ENV["PRICE"])
     asset.fetch_market_prices! if ENV["QUANTITY"].present?
     puts [ "Logged", asset.id, asset.name, at.iso8601, ENV["QUANTITY"], ENV["PRICE"] ].join("\t")
+  end
+
+  desc "Link an asset to the category whose transactions are its money in and out (empty to unlink). " \
+       "ASSET=id CATEGORY=\"Apartment A\" EMAIL=..."
+  task link: :environment do
+    asset = acting_user.assets.find(ENV.fetch("ASSET"))
+    name = ENV.fetch("CATEGORY").squish
+    asset.update!(category: name.presence && acting_user.transaction_categories.find_by!(name:))
+    puts "#{asset.name}: #{asset.category ? "linked to #{asset.category.name}" : "not linked"}"
   end
 
   desc "Print an asset's logged quantities and its prices, oldest first (read-only). ASSET=id LIMIT=30 prices (default). EMAIL=..."

@@ -7,6 +7,8 @@ class TransactionCategory < ApplicationRecord
   has_many :children, class_name: "TransactionCategory", foreign_key: :parent_id, dependent: :restrict_with_error
   has_many :bank_transactions, dependent: :nullify
   has_many :categorization_rules, dependent: :restrict_with_error
+  # The assets whose money moves through this category (Asset#category).
+  has_many :assets, foreign_key: :category_id, dependent: :nullify
 
   # Investments (e.g. rental properties) are tracked per sub-category: positive amounts are
   # revenue, negative ones costs. Categories excluded from stats (own transfers, credit card

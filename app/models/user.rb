@@ -3,7 +3,7 @@
 # Created with bin/rails users:create; there is no sign-up page.
 class User < ApplicationRecord
   # The models with a user_id.
-  OWNED_MODELS = %w[BankConnection BankAccount TransactionCategory CategorizationRule CategorizationRun Loan Subscription Asset Expense Income].freeze
+  OWNED_MODELS = %w[BankConnection BankAccount TransactionCategory CategorizationRule CategorizationRun Loan Subscription Asset Merchant Product Receipt Expense Income].freeze
 
   has_secure_password
   belongs_to :household, optional: true
@@ -22,6 +22,9 @@ class User < ApplicationRecord
   has_many :loans
   has_many :subscriptions
   has_many :assets
+  has_many :merchants
+  has_many :products
+  has_many :receipts
   has_many :expenses
   has_many :incomes
 

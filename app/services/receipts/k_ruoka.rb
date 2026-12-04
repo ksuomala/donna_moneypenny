@@ -8,7 +8,6 @@ module Receipts
   # offer's line ("PLUSSA-TASAERÄ 2 KPL/5,00 EUR") and share the discount that follows them, by
   # their prices. The products end at the total (YHTEENSÄ).
   class KRuoka
-    TIME_ZONE = "Europe/Helsinki"
     UNITS = { "KPL" => "piece", "KG" => "kg" }.freeze
 
     STORE = /\A\s*\*(?<store>.+)\*\z/
@@ -21,34 +20,35 @@ module Receipts
     TOTAL = /\AYHTEENSÄ\s+(?<total>\d+,\d{2})\z/
     CARD = /\*{4} \*{4} \*{4} (?<card>\d{4})/
 
-    def self.parse_pdf(pdf)
-      new(PDF::Reader.new(pdf).pages.map(&:text).join("\n")).parse
-    rescue PDF::Reader::MalformedPDFError, PDF::Reader::UnsupportedFeatureError => e
-      raise Error, "Not a readable PDF: #{e.message}"
-    end
+    def self.reads?(text) = text.to_s.lines.find(&:present?).to_s.rstrip.match?(STORE)
 
     def initialize(text)
-      @rows = text.lines.map(&:rstrip).reject(&:blank?)
+      @rows = text.to_s.lines.map(&:rstrip).reject(&:blank?)
     end
 
     def parse
-      store = @rows.first.to_s[STORE, :store] or raise Error, "Not a K-Ruoka receipt: no shop name on the first line"
+      store = @rows.first.to_s[STORE, :store]&.squish or raise Error, "Not a K-Ruoka receipt: no shop name on the first line"
       header_at = @rows.index { |row| row.match?(HEADER) } or raise Error, "No line with the receipt's number and time"
       total_at = @rows.index { |row| row.match?(TOTAL) } or raise Error, "No total (YHTEENSÄ)"
       header = @rows[header_at].match(HEADER)
-      total = decimal(@rows[total_at][TOTAL, :total])
-      lines = lines(@rows[(header_at + 1)...total_at])
-      paid = lines.sum(BigDecimal(0), &:paid)
-      raise Error, "The lines add up to #{paid.to_s("F")}, the receipt's total is #{total.to_s("F")}" if paid != total
 
-      Receipt.new(store: store.squish, number: header[:number].squish, total:, lines:,
-                  purchased_at: Time.find_zone(TIME_ZONE).local(*header.values_at(:year, :month, :day, :hour, :minute).map(&:to_i)),
-                  card: @rows[total_at..].filter_map { |row| row[CARD, :card] }.first)
+      Receipts.verify!(Receipt.new(
+        merchant: merchant(store), store:, number: header[:number].squish, total: decimal(@rows[total_at][TOTAL, :total]),
+        purchased_at: Time.find_zone(TIME_ZONE).local(*header.values_at(:year, :month, :day, :hour, :minute).map(&:to_i)),
+        card: @rows[total_at..].filter_map { |row| row[CARD, :card] }.first,
+        lines: products(@rows[(header_at + 1)...total_at]).map { |product| Line.new(**product) }
+      ))
     end
 
     private
 
-    def lines(rows)
+    # A chain's shops are one merchant (K-Citymarket), except the K-Markets: each is its own.
+    def merchant(store)
+      chain = store.split.first
+      chain.casecmp?("K-Market") ? store : chain
+    end
+
+    def products(rows)
       products = []
       batch = nil
 
@@ -64,8 +64,8 @@ module Receipts
             spread(amount, batch.presence || [ products.last ].compact, row)
             batch = nil
           else
-            amount = -amount if line[:minus]
             batch = nil if line[:indent].empty?
+            amount = -amount if line[:minus]
             products << { name: line[:name].squish, quantity: BigDecimal(1), unit: "piece", unit_price: amount, amount:, discount: BigDecimal(0) }
             batch << products.last if batch
           end
@@ -74,7 +74,7 @@ module Receipts
         end
       end
 
-      products.map { |product| Line.new(**product) }
+      products
     end
 
     # A discount comes off the products it was given for in proportion to their prices; the

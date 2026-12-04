@@ -12,11 +12,17 @@ class Receipts::KRuokaTest < ActiveSupport::TestCase
   test "reads the shop, the receipt's number and time, the total and the card" do
     receipt = parse
 
+    assert_equal "K-Supermarket", receipt.merchant
     assert_equal "K-Supermarket Esimerkki", receipt.store
     assert_equal "K005 M012345/6789", receipt.number
     assert_equal Time.find_zone("Europe/Helsinki").local(2026, 10, 3, 17, 5), receipt.purchased_at
     assert_equal BigDecimal("26.56"), receipt.total
     assert_equal "1234", receipt.card
+  end
+
+  test "a chain's shops are one merchant, but every K-Market is its own" do
+    assert_equal "K-Citymarket", parse(@text.sub("K-Supermarket Esimerkki", "K-Citymarket Esimerkki")).merchant
+    assert_equal "K-Market Esimerkki", parse(@text.sub("K-Supermarket Esimerkki", "K-Market Esimerkki")).merchant
   end
 
   test "reads every product up to the total, in the receipt's order" do
@@ -56,17 +62,15 @@ class Receipts::KRuokaTest < ActiveSupport::TestCase
     assert_equal "Can't read the line: KAMPANJA 3 FOR 2", error.message
   end
 
+  test "a quantity that doesn't give the line's price isn't read" do
+    error = assert_raises(Receipts::Error) { parse(@text.sub("0,500 KG         4,20 €/KG", "0,800 KG         4,20 €/KG")) }
+    assert_equal "Tomaatti kg: 0.8 at 4.2 isn't 2.1", error.message
+  end
+
   test "something that isn't a K-Ruoka receipt isn't read" do
+    assert_not Receipts::KRuoka.reads?("Invoice 12345\nTotal 10,00")
     assert_raises(Receipts::Error) { parse("Invoice 12345\nTotal 10,00") }
     assert_raises(Receipts::Error) { parse("") }
     assert_raises(Receipts::Error) { parse(@text.sub(/^YHTEENSÄ\s+26,56$/, "")) }
-    assert_raises(Receipts::Error) { Receipts::KRuoka.parse_pdf(StringIO.new("not a pdf")) }
-  end
-
-  test "reads the receipt from the PDF the app saves" do
-    receipt = file_fixture("receipts/k_ruoka.pdf").open("rb") { |pdf| Receipts::KRuoka.parse_pdf(pdf) }
-
-    assert_equal [ "K-Supermarket Esimerkki", "K005 M012345/6789", BigDecimal("26.56"), "1234" ], receipt.to_h.values_at(:store, :number, :total, :card)
-    assert_equal parse.lines, receipt.lines
   end
 end

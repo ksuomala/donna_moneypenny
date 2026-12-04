@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_090000) do
   create_table "api_tokens", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "name", null: false
@@ -132,11 +132,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_170000) do
     t.bigint "loan_id"
     t.bigint "categorization_rule_id"
     t.datetime "uncategorized_notified_at"
+    t.bigint "receipt_id"
     t.index ["bank_account_id", "entry_reference"], name: "index_bank_transactions_on_bank_account_id_and_entry_reference", unique: true
     t.index ["bank_account_id", "occurred_on"], name: "index_bank_transactions_on_bank_account_id_and_occurred_on"
     t.index ["bank_account_id"], name: "index_bank_transactions_on_bank_account_id"
     t.index ["categorization_rule_id"], name: "index_bank_transactions_on_categorization_rule_id"
     t.index ["loan_id"], name: "index_bank_transactions_on_loan_id"
+    t.index ["receipt_id"], name: "index_bank_transactions_on_receipt_id"
     t.index ["transaction_category_id"], name: "index_bank_transactions_on_transaction_category_id"
   end
 
@@ -337,6 +339,68 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_170000) do
     t.index ["user_id", "name"], name: "index_loans_on_user_id_and_name", unique: true
   end
 
+  create_table "merchants", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "user_id"
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "name"], name: "index_merchants_on_user_id_and_name", unique: true
+    t.index ["user_id"], name: "index_merchants_on_user_id"
+  end
+
+  create_table "products", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "user_id"
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "name"], name: "index_products_on_user_id_and_name", unique: true
+    t.index ["user_id"], name: "index_products_on_user_id"
+  end
+
+  create_table "purchases", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "receipt_id", null: false
+    t.bigint "product_id", null: false
+    t.integer "position", null: false
+    t.string "name", null: false
+    t.decimal "quantity", precision: 12, scale: 3, null: false
+    t.string "unit", null: false
+    t.decimal "unit_price", precision: 12, scale: 4, null: false
+    t.decimal "amount", precision: 12, scale: 2, null: false
+    t.decimal "discount", precision: 12, scale: 2, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["product_id"], name: "index_purchases_on_product_id"
+    t.index ["receipt_id"], name: "index_purchases_on_receipt_id"
+  end
+
+  create_table "receipt_files", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "receipt_id", null: false
+    t.string "filename"
+    t.string "content_type", null: false
+    t.binary "data", size: :long, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["receipt_id"], name: "index_receipt_files_on_receipt_id", unique: true
+  end
+
+  create_table "receipts", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.bigint "user_id"
+    t.bigint "merchant_id"
+    t.string "status", default: "reading", null: false
+    t.string "error"
+    t.string "store"
+    t.string "number"
+    t.datetime "purchased_at"
+    t.decimal "total", precision: 12, scale: 2
+    t.string "card"
+    t.string "checksum", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["merchant_id"], name: "index_receipts_on_merchant_id"
+    t.index ["user_id", "checksum"], name: "index_receipts_on_user_id_and_checksum", unique: true
+    t.index ["user_id"], name: "index_receipts_on_user_id"
+  end
+
   create_table "sessions", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "ip_address"
@@ -402,6 +466,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_170000) do
   add_foreign_key "bank_transactions", "bank_accounts"
   add_foreign_key "bank_transactions", "categorization_rules", on_delete: :nullify
   add_foreign_key "bank_transactions", "loans"
+  add_foreign_key "bank_transactions", "receipts", on_delete: :nullify
   add_foreign_key "bank_transactions", "transaction_categories", on_delete: :nullify
   add_foreign_key "budget_alerts", "budgets"
   add_foreign_key "budget_lines", "budgets"
@@ -422,6 +487,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_170000) do
   add_foreign_key "incomes", "users"
   add_foreign_key "loan_balances", "loans"
   add_foreign_key "loans", "users"
+  add_foreign_key "merchants", "users"
+  add_foreign_key "products", "users"
+  add_foreign_key "purchases", "products"
+  add_foreign_key "purchases", "receipts"
+  add_foreign_key "receipt_files", "receipts"
+  add_foreign_key "receipts", "merchants"
+  add_foreign_key "receipts", "users"
   add_foreign_key "sessions", "users"
   add_foreign_key "subscriptions", "users"
   add_foreign_key "transaction_categories", "loans", column: "financing_loan_id", on_delete: :nullify

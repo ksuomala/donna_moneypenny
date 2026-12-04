@@ -2,6 +2,8 @@ class BankTransaction < ApplicationRecord
   belongs_to :bank_account
   belongs_to :transaction_category, optional: true
   belongs_to :loan, optional: true
+  # The shop receipt this transaction paid for (Receipt#match_transactions!).
+  belongs_to :receipt, optional: true
   has_many :categorization_decisions, dependent: :delete_all
   # The rule that set the category, if one did (BankTransactions::Rules).
   belongs_to :categorization_rule, optional: true

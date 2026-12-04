@@ -96,6 +96,18 @@ class LoanTest < ActiveSupport::TestCase
     assert_equal [ other_flat ], loan.financed_categories.reload, "a failed change leaves the earlier ones"
   end
 
+  test "the monthly goal is an amount, zero for a loan that isn't paid, or left out" do
+    loan = Loan.new(name: "Car loan", creditor: "Nordea Rahoitus")
+
+    [ nil, 0, "300.50" ].each do |goal|
+      loan.monthly_goal = goal
+      assert loan.valid?
+    end
+
+    loan.monthly_goal = -1
+    assert_not loan.valid?
+  end
+
   test "the interest rate is a yearly percentage, or left out while it isn't known" do
     loan = Loan.new(name: "Car loan", creditor: "Nordea Rahoitus")
     assert loan.valid?

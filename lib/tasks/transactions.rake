@@ -74,12 +74,13 @@ namespace :transactions do
 end
 
 namespace :loans do
-  desc "Print every loan with its balance today, whether it's being paid off, the investments it was taken for and its interest rate (read-only)"
+  desc "Print every loan with its balance today, whether it's being paid off, the investments it was taken for, its interest rate and its monthly goal (read-only)"
   task list: :environment do
     Loan.order(:id).includes(:financed_categories).each do |loan|
       puts [ loan.id, loan.name, loan.creditor, loan.balance&.to_s("F") || "unknown", loan.currency,
              loan.paying_off? ? "paying off" : nil, loan.financed_categories.map(&:name).join(", "),
-             loan.interest_rate ? "#{loan.interest_rate.to_s("F")} %" : nil ].join("\t")
+             loan.interest_rate ? "#{loan.interest_rate.to_s("F")} %" : nil,
+             loan.monthly_goal ? "#{loan.monthly_goal.to_s("F")} a month" : nil ].join("\t")
     end
   end
 
@@ -95,6 +96,14 @@ namespace :loans do
     loan = Loan.find(ENV.fetch("LOAN"))
     loan.update!(interest_rate: ENV.fetch("RATE").presence&.then { |rate| BigDecimal(rate) })
     puts "#{loan.name}: #{loan.interest_rate ? "#{loan.interest_rate.to_s("F")} % a year" : "interest rate not known"}"
+  end
+
+  desc "Set what is planned to be paid on a loan each month, in euros: 0 for a loan that isn't being paid, " \
+       "empty for one paid with whatever is left after the planned ones. LOAN=id GOAL=300"
+  task monthly_goal: :environment do
+    loan = Loan.find(ENV.fetch("LOAN"))
+    loan.update!(monthly_goal: ENV.fetch("GOAL").presence&.then { |goal| BigDecimal(goal) })
+    puts "#{loan.name}: #{loan.monthly_goal ? "#{loan.monthly_goal.to_s("F")} #{loan.currency} a month" : "no monthly goal"}"
   end
 
   desc "Set the investments a loan was taken for: its payments count against them on the stats page, split evenly. LOAN=id CATEGORIES=\"Apartment A,Apartment B\" (empty for none)"

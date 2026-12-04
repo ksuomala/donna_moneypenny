@@ -9,6 +9,9 @@ class Loan < ApplicationRecord
   validates :creditor, :currency, presence: true
   # Percent a year (loans:interest_rate); nil while we don't know it.
   validates :interest_rate, numericality: { greater_than_or_equal_to: 0, less_than: 100 }, allow_nil: true
+  # The planned payment a month (loans:monthly_goal): nil for a loan paid with whatever is left
+  # after the planned ones, 0 for one that isn't being paid.
+  validates :monthly_goal, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
 
   # What we owe on a given day, or nil before the first balance we know of.
   #

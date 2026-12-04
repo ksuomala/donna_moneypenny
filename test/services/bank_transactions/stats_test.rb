@@ -149,6 +149,30 @@ class BankTransactions::StatsTest < ActiveSupport::TestCase
     assert_equal 400, stats.debt_reduced
     assert_equal 50, stats.loan_interest
     assert_equal 0, stats.debt_reduced_unknown
+    assert_equal 0, stats.loan_interest_unknown
+  end
+
+  test "interest is estimated from the loans' yearly rates, apart from what the payments show" do
+    car = Loan.create!(name: "Car loan", creditor: "Nordea Rahoitus", interest_rate: 3.65)
+    car.balances.create!(on: Date.new(2026, 9, 30), balance: 10_000)
+    car.balances.create!(on: Date.new(2026, 10, 31), balance: 9_800)
+    friend = Loan.create!(name: "Loan from a friend", creditor: "Friend", balance_from_transactions: true)
+    friend.balances.create!(on: Date.new(2026, 9, 30), balance: 1_000)
+    Loan.create!(name: "Mortgage", creditor: "Nordea", interest_rate: 3)
+
+    # 3.65 % a year is 0.01 % a day: 31 days on the mean of 10 000 and 9 800
+    assert_equal BigDecimal("30.69"), stats.loan_interest_estimate
+    assert_equal 2, stats.loan_interest_estimate_unknown, "no rate, or no balance to count it on"
+    assert_equal [ BigDecimal("3.65"), BigDecimal("30.69") ], stats.loans.first.to_h.values_at(:interest_rate, :interest_estimate)
+
+    friend.update!(interest_rate: 0)
+    later = BankTransactions::Stats.new(@range, user: User.owner)
+    assert_equal BigDecimal("30.69"), later.loan_interest_estimate
+    assert_equal 1, later.loan_interest_estimate_unknown
+
+    car.update!(interest_rate: nil)
+    friend.update!(interest_rate: nil)
+    assert_nil BankTransactions::Stats.new(@range, user: User.owner).loan_interest_estimate
   end
 
   test "a loan paid after its last recorded balance isn't counted in debt reduced" do
@@ -160,7 +184,8 @@ class BankTransactions::StatsTest < ActiveSupport::TestCase
     assert_equal [ 10_000, nil, 250 ], stats.loans.first.to_h.values_at(:balance, :change, :paid)
     assert_nil stats.debt_reduced
     assert_equal 1, stats.debt_reduced_unknown
-    assert_equal 0, stats.loan_interest
+    assert_nil stats.loan_interest
+    assert_equal 1, stats.loan_interest_unknown
 
     friend = Loan.create!(name: "Loan from a friend", creditor: "Friend", balance_from_transactions: true)
     friend.balances.create!(on: Date.new(2026, 9, 30), balance: 1_000)

@@ -139,7 +139,7 @@ module StatsHelper
   # Under the Debt reduced tile: what the payments lost to interest, and the debts it couldn't count.
   def debt_reduced_note(stats)
     unknown = stats.debt_reduced_unknown
-    [ ("#{money(stats.loan_interest)} interest and fees" unless stats.loan_interest.zero?),
+    [ ("#{money(stats.loan_interest)} interest and fees" if stats.loan_interest&.nonzero?),
       ("#{pluralize(unknown, "debt")} without a current balance" if unknown.positive?) ].compact.join(" · ")
   end
 

@@ -8,10 +8,14 @@ class Asset < ApplicationRecord
 
   TIME_ZONE = BankTransactions::NetWorth::TIME_ZONE
 
+  HISTORY_MONTHS = 12
+
   # value is nil when something is held and no price is known; price is an AssetPrice.
   Holding = Data.define(:asset, :quantity, :price) do
     def value = quantity.zero? ? BigDecimal(0) : price && (quantity * price.price).round(2)
   end
+
+  ValuePoint = Data.define(:date, :amount)
 
   # The category whose transactions are this asset's money in and out (assets:link): an
   # investment's, or an excluded one for what is paid into a holding.
@@ -38,6 +42,19 @@ class Asset < ApplicationRecord
         asset.fetch_market_prices!
       end
     end
+  end
+
+  # What the assets were worth together at the end of each of the last twelve months and
+  # today, oldest first, from the first month something was held. A day when one of them is
+  # held without a known price is left out.
+  def self.value_history(assets, today:)
+    month = today.beginning_of_month
+    dates = HISTORY_MONTHS.downto(1).map { |ago| month.months_ago(ago - 1) - 1 } + [ today ]
+    points = dates.filter_map do |date|
+      values = assets.map { |asset| asset.value_on(date) }
+      ValuePoint.new(date:, amount: values.sum(BigDecimal(0))) if values.all?
+    end
+    points.drop_while { |point| point.amount.zero? }
   end
 
   # How much was held on a day: the latest quantity logged by then, nothing before the first.

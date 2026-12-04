@@ -47,6 +47,20 @@ class AssetTest < ActiveSupport::TestCase
     assert_nil @car.reload.category
   end
 
+  test "the value history is the assets' total at each month's end and today, from when something was held" do
+    @car.record!(at: ZONE.local(2026, 9, 10), quantity: 1, price: 12_000)
+    @car.record!(at: ZONE.local(2026, 11, 20), price: 11_000)
+    @bitcoin.record!(at: ZONE.local(2026, 10, 15), quantity: "0.5")
+    @bitcoin.prices.create!(at: ZONE.local(2026, 11, 1), price: 60_000, source: "market")
+
+    history = Asset.value_history([ @car, @bitcoin ], today: Date.new(2026, 12, 4))
+
+    # Nothing held before September; October is left out, the bitcoin had no price yet.
+    assert_equal [ [ Date.new(2026, 9, 30), 12_000 ], [ Date.new(2026, 11, 30), 41_000 ], [ Date.new(2026, 12, 4), 41_000 ] ],
+                 history.map { [ it.date, it.amount ] }
+    assert_empty Asset.value_history([], today: Date.new(2026, 12, 4))
+  end
+
   test "something held without a price has no known value" do
     @car.record!(at: ZONE.local(2026, 3, 1, 9), quantity: 1)
     @car.record!(at: ZONE.local(2026, 4, 1, 9), price: 12_000)

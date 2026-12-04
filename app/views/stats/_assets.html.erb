@@ -2,8 +2,12 @@
 <section class="stats-section assets">
   <div class="section-heading">
     <h2>Assets <span class="muted"><%= money(holdings.filter_map(&:value).sum(BigDecimal(0))) %></span></h2>
-    <%= info_note do %>What is held today at the latest price, whatever the period. Market prices are fetched every six hours; the others are the ones logged here. Assets count in the net worth.<% end %>
+    <%= info_note do %>What is held today at the latest price, whatever the period. The chart is the value at the end of each month and today. Market prices are fetched every six hours; the others are the ones logged here. Assets count in the net worth.<% end %>
   </div>
+
+  <% if history.many? %>
+    <div class="chart-scroll"><%= net_worth_chart(history, label: "Value of the assets over time") %></div>
+  <% end %>
 
   <% if holdings.empty? %>
     <p class="muted">No assets.</p>

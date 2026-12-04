@@ -755,3 +755,7 @@
   gap: 1rem;
   align-items: center;
 }
+
+.assets .budget-form-details {
+  margin-top: 0.75rem;
+}

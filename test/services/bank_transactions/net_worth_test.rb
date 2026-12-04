@@ -29,6 +29,23 @@ class BankTransactions::NetWorthTest < ActiveSupport::TestCase
     assert_equal 0, result.unknown_balance_count
   end
 
+  test "assets count at what was held and its price on the day; one without a price is excluded" do
+    user = users(:one)
+    zone = Time.find_zone("Europe/Helsinki")
+    car = user.assets.create!(name: "Car")
+    car.record!(at: zone.local(2026, 10, 1), quantity: 1, price: 12_000)
+    car.record!(at: zone.local(2026, 11, 2), price: 11_000)
+    boat = user.assets.create!(name: "Boat")
+    boat.record!(at: zone.local(2026, 11, 1), quantity: 1)
+    users(:two).assets.create!(name: "Plane").record!(at: zone.local(2026, 10, 1), quantity: 1, price: 900_000)
+
+    net_worth = BankTransactions::NetWorth.new(users: [ user ])
+
+    assert_equal [ 0, 0 ], net_worth.call(at: zone.local(2026, 9, 30, 12)).then { [ it.assets, it.unknown_balance_count ] }
+    assert_equal [ 12_000, 0 ], net_worth.call(at: zone.local(2026, 10, 15, 12)).then { [ it.assets, it.unknown_balance_count ] }
+    assert_equal [ 11_000, 1 ], net_worth.call(at: zone.local(2026, 11, 2, 12)).then { [ it.amount, it.unknown_balance_count ] }
+  end
+
   test "counts accounts without a known balance as excluded" do
     user = users(:one)
     user.bank_connections.create!(session_id: "s", aspsp_name: "Nordea", aspsp_country: "FI", valid_until: 1.month.from_now)

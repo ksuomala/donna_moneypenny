@@ -1,0 +1,90 @@
+<% own = holdings.select { |holding| holding.asset.user_id == Current.user.id } %>
+<section class="stats-section assets">
+  <div class="section-heading">
+    <h2>Assets <span class="muted"><%= money(holdings.filter_map(&:value).sum(BigDecimal(0))) %></span></h2>
+    <%= info_note do %>What is held today at the latest price, whatever the period. Market prices are fetched every six hours; the others are the ones logged here. Assets count in the net worth.<% end %>
+  </div>
+
+  <% if holdings.empty? %>
+    <p class="muted">No assets.</p>
+  <% else %>
+    <div class="ledger-scroll">
+      <table class="ledger assets">
+        <thead>
+          <tr>
+            <th scope="col">Asset</th>
+            <th scope="col" class="number">Quantity</th>
+            <th scope="col" class="number">Price</th>
+            <th scope="col">As of</th>
+            <th scope="col" class="number">Value</th>
+            <th scope="col" aria-label="Remove"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% holdings.each do |holding| %>
+            <% asset = holding.asset %>
+            <tr>
+              <th scope="row"><%= asset.name %><% if asset.market_class %> <span class="muted"><%= asset.market_class::LABEL %></span><% end %></th>
+              <td class="number"><%= asset_quantity(holding.quantity) %></td>
+              <td class="number"><%= holding.price ? money(holding.price.price) : tag.span("no price", class: "muted") %></td>
+              <td><%= holding.price ? l(holding.price.at.in_time_zone(Asset::TIME_ZONE), format: "%-d %b %Y %H:%M") : tag.span("–", class: "muted") %></td>
+              <td class="number"><%= holding.value ? money(holding.value) : tag.span("unknown", class: "muted") %></td>
+              <td>
+                <% if own.include?(holding) %>
+                  <%= button_to "Remove", asset_path(asset), method: :delete, class: "link-button", form_class: "button-to",
+                        form: { data: { turbo_confirm: "Remove #{asset.name} and everything logged for it?" } } %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <% if own.any? %>
+    <details class="budget-form-details" <%= "open" if flash[:alert].to_s.start_with?("Asset not logged", "Nothing logged") %>>
+      <summary>Log a quantity or a price</summary>
+
+      <%= form_with url: asset_records_path, class: "settings-form budget-form" do |form| %>
+        <div class="budget-dates">
+          <span class="field"><%= form.label :asset_id, "Asset" %> <%= form.select :asset_id, own.map { |holding| [ holding.asset.name, holding.asset.id ] } %></span>
+          <span class="field"><%= form.label :on, "On" %> <%= form.date_field :on, value: @today, max: @today, required: true %></span>
+        </div>
+
+        <%= form.label :quantity, "Quantity held from that day on" %>
+        <%= form.number_field :quantity, step: "any", min: 0, placeholder: "unchanged" %>
+
+        <%= form.label :price, "Price of one unit that day, in euros" %>
+        <%= form.number_field :price, step: "any", min: 0, placeholder: "not logged" %>
+
+        <%= form.submit "Log", name: nil, class: "button" %>
+      <% end %>
+    </details>
+  <% end %>
+
+  <details class="budget-form-details" <%= "open" if flash[:alert].to_s.start_with?("Asset not added") %>>
+    <summary>Add an asset</summary>
+
+    <%= form_with url: assets_path, scope: :asset, class: "settings-form budget-form" do |form| %>
+      <%= form.label :name, "Name" %>
+      <%= form.text_field :name, required: true, placeholder: "Bitcoin" %>
+
+      <div class="budget-dates">
+        <span class="field"><%= form.label :quantity, "Quantity" %> <%= form.number_field :quantity, step: "any", min: 0, required: true %></span>
+        <span class="field"><%= form.label :since, "Held since" %> <%= form.date_field :since, value: @today, max: @today, required: true %></span>
+      </div>
+
+      <%= form.label :price_source, "Market price from" %>
+      <%= form.select :price_source, AssetPrices::SOURCES.map { |key, source| [ source::LABEL, key ] }, include_blank: "Nowhere: I log the price myself" %>
+
+      <%= label_tag "asset_price_source_params_coin", "Coin id on CoinGecko, as in its address there" %>
+      <%= text_field_tag "asset[price_source_params][coin]", nil, id: "asset_price_source_params_coin", placeholder: "bitcoin" %>
+
+      <%= form.label :price, "Price of one unit in euros, without a market price" %>
+      <%= form.number_field :price, step: "any", min: 0 %>
+
+      <%= form.submit "Add asset", name: nil, class: "button" %>
+    <% end %>
+  </details>
+</section>

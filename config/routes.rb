@@ -30,6 +30,9 @@ Rails.application.routes.draw do
   resources :budgets, only: %i[create update destroy]
   # A transaction moved to another category from its row on the stats page
   resources :recategorizations, only: :create
+  # Assets are added, logged and removed on the stats page
+  resources :assets, only: %i[create destroy]
+  resources :asset_records, only: :create
 
   # The agent API (Hermes): JSON, one bearer token per user (bin/rails api_tokens:create)
   namespace :api do

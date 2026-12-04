@@ -18,6 +18,11 @@ module StatsHelper
     amount.zero? ? money(0) : "#{amount.positive? ? "+" : "−"}#{money(amount.abs)}"
   end
 
+  # How much of an asset is held, to the eight decimals kept: "0,5", "1 250".
+  def asset_quantity(quantity)
+    number_with_precision(quantity, precision: 8, strip_insignificant_zeros: true, separator: ",", delimiter: " ")
+  end
+
   # Short, for chart axes: "120 k €", "1,2 M €".
   def compact_money(amount)
     currency = @currency || DisplayCurrency.new(ExchangeRate::BASE)

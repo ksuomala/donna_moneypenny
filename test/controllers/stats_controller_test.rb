@@ -192,7 +192,7 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".stat-tile", text: /Estimated net worth\s+150,00 €/
     assert_select "form[action='#{balance_refreshes_path}'] button", "Refresh bank balances"
-    assert_select "[role=tablist] [role=tab]", 4
+    assert_select "[role=tablist] [role=tab]", 5
     assert_select "[role=tab]", "Overview"
     assert_select "[role=tab]", "Investments"
     assert_select "[role=tab]", "Subscriptions"
@@ -263,6 +263,31 @@ class StatsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".stat-tile", text: /Debt payments\s+−250,00 €/
     assert_select ".stat-tile", text: /Debt reduced\s+\+200,00 €\s+50,00 € interest and fees/
     assert_select ".stat-tile strong.amount-positive", "+200,00 €"
+  end
+
+  test "the assets tab lists what is held at the latest price, with forms to add and log" do
+    get stats_path
+    assert_select "#stats-assets p.muted", "No assets."
+    assert_select "#stats-assets form[action='#{assets_path}'] select[name='asset[price_source]'] option", 2
+    assert_select "#stats-assets form[action='#{asset_records_path}']", 0
+
+    zone = Time.find_zone("Europe/Helsinki")
+    bitcoin = @user.assets.create!(name: "Bitcoin", price_source: "coingecko", price_source_params: { "coin" => "bitcoin" })
+    bitcoin.record!(at: zone.local(2026, 3, 1), quantity: "0.5")
+    bitcoin.prices.create!(at: zone.local(2026, 3, 2, 14, 5), price: 60_000, source: "market")
+    @user.assets.create!(name: "Car").record!(at: zone.local(2026, 3, 1), quantity: 1)
+    users(:two).assets.create!(name: "Boat").record!(at: zone.local(2026, 3, 1), quantity: 1, price: 5_000)
+
+    get stats_path
+
+    assert_select "[role=tab]", "Assets"
+    assert_select "#stats-assets h2", text: /Assets\s+30 000,00 €/
+    assert_select "#stats-assets table.assets tbody tr", 2
+    assert_select "#stats-assets table.assets tbody tr", text: /Bitcoin\s+CoinGecko\s+0,5\s+60 000,00 €\s+2 Mar 2026 14:05\s+30 000,00 €\s+Remove/
+    assert_select "#stats-assets table.assets tbody tr", text: /Car\s+1\s+no price\s+–\s+unknown/
+    assert_select "#stats-assets form[action='#{asset_path(bitcoin)}'] button", "Remove"
+    assert_select "#stats-assets form[action='#{asset_records_path}'] select[name=asset_id] option", 2
+    assert_select "#stats-net-worth .stat-tile strong", "30 000,00 €"
   end
 
   test "debt payoff lists the loans being paid off, each expanding into its chart and payments" do

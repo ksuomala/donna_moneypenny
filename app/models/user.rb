@@ -1,9 +1,9 @@
-# Someone who signs in. Each user has their own bank connections, categories, rules, loans and
-# categorizer runs and accounts; transactions and balances belong to a user through an account.
+# Someone who signs in. Each user has their own bank connections, categories, rules, loans, assets
+# and categorizer runs and accounts; transactions and balances belong to a user through an account.
 # Created with bin/rails users:create; there is no sign-up page.
 class User < ApplicationRecord
   # The models with a user_id.
-  OWNED_MODELS = %w[BankConnection BankAccount TransactionCategory CategorizationRule CategorizationRun Loan Subscription Expense Income].freeze
+  OWNED_MODELS = %w[BankConnection BankAccount TransactionCategory CategorizationRule CategorizationRun Loan Subscription Asset Expense Income].freeze
 
   has_secure_password
   belongs_to :household, optional: true
@@ -21,6 +21,7 @@ class User < ApplicationRecord
   has_many :categorization_runs
   has_many :loans
   has_many :subscriptions
+  has_many :assets
   has_many :expenses
   has_many :incomes
 

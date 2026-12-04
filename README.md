@@ -26,6 +26,11 @@ you stats.
   loan taken for it (`loans:finance`).
 - **Subscriptions.** Payments charged every month, found in the history
   (`subscriptions:detect`), with a Telegram message when one doesn't come.
+- **Assets.** What is owned outside the bank accounts, like bitcoin or a car: how much is held
+  from a day on and what one unit is worth, logged on the stats page or with `assets:create`
+  and `assets:record`. An asset with a price source gets its price from the market (crypto
+  from CoinGecko's public API, e.g. `SOURCE=coingecko COIN=bitcoin`), fetched every six hours
+  and one a day back to the day it was first held, up to a year. Assets count in the net worth.
 - **Households.** Users in a household can see their stats combined, with payments between
   the members left out.
 

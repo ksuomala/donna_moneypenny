@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   create_table "api_tokens", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.string "name", null: false
@@ -299,6 +299,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_130000) do
     t.datetime "updated_at", null: false
     t.bigint "user_id"
     t.boolean "paying_off", default: false, null: false
+    t.decimal "interest_rate", precision: 6, scale: 3
     t.index ["user_id", "name"], name: "index_loans_on_user_id_and_name", unique: true
   end
 

@@ -95,4 +95,18 @@ class LoanTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordInvalid) { loan.finance!([ theirs ]) }
     assert_equal [ other_flat ], loan.financed_categories.reload, "a failed change leaves the earlier ones"
   end
+
+  test "the interest rate is a yearly percentage, or left out while it isn't known" do
+    loan = Loan.new(name: "Car loan", creditor: "Nordea Rahoitus")
+    assert loan.valid?
+
+    loan.interest_rate = "4.25"
+    assert loan.valid?
+    assert_equal BigDecimal("4.25"), loan.interest_rate
+
+    [ -1, 100 ].each do |rate|
+      loan.interest_rate = rate
+      assert_not loan.valid?
+    end
+  end
 end

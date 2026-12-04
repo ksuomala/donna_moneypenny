@@ -13,6 +13,9 @@ class Asset < ApplicationRecord
     def value = quantity.zero? ? BigDecimal(0) : price && (quantity * price.price).round(2)
   end
 
+  # The category whose transactions are this asset's money in and out (assets:link): an
+  # investment's, or an excluded one for what is paid into a holding.
+  belongs_to :category, class_name: "TransactionCategory", optional: true
   has_many :quantities, class_name: "AssetQuantity", dependent: :destroy
   has_many :prices, class_name: "AssetPrice", dependent: :destroy
 
@@ -22,6 +25,7 @@ class Asset < ApplicationRecord
   validates :name, presence: true, uniqueness: { scope: :user_id }
   validates :price_source, inclusion: { in: AssetPrices::SOURCES.keys }, allow_nil: true
   validate :price_source_params_complete, if: :market_class
+  validate :category_is_the_owners_and_not_spending, if: :category
 
   scope :with_market, -> { where.not(price_source: nil) }
 
@@ -96,6 +100,12 @@ class Asset < ApplicationRecord
 
     # MySQL upserts on the unique (asset_id, at) index.
     AssetPrice.upsert_all(rows.map { |at, price| { asset_id: id, at:, price:, source: "market" } }, record_timestamps: true)
+  end
+
+  def category_is_the_owners_and_not_spending
+    errors.add(:category, "must be the same user's") if category.user_id != user_id
+    errors.add(:category, "must be an investment or left out of the stats") unless category.investment? || category.exclude_from_stats?
+    errors.add(:category, "must be a sub-category") if category.children.exists?
   end
 
   def price_source_params_complete
